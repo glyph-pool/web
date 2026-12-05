@@ -632,6 +632,16 @@ code {
   background: var(--amber);
 }
 
+.status-stale {
+  border-color: rgba(233, 165, 63, 0.4);
+  color: var(--amber);
+}
+
+.status-stale .status-dot {
+  background: var(--amber);
+  border-radius: 1px;
+}
+
 .live-updated {
   color: var(--dim);
   font-size: 0.7rem;
@@ -647,6 +657,11 @@ code {
   background:
     repeating-linear-gradient(135deg, transparent 0 17px, rgba(233, 165, 63, 0.028) 17px 18px),
     var(--ink-900);
+}
+
+.pool-band.is-stale {
+  border-color: rgba(233, 165, 63, 0.3);
+  background: var(--ink-850);
 }
 
 .pool-stats {
@@ -711,6 +726,14 @@ code {
   background: var(--amber);
 }
 
+.stat-unknown {
+  color: var(--dim);
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
 .pool-notice {
   display: flex;
   align-items: baseline;
@@ -736,6 +759,11 @@ code {
 .pool-notice-live .pool-notice-badge {
   border-color: rgba(156, 196, 164, 0.4);
   color: var(--ok);
+}
+
+.pool-notice-stale .pool-notice-badge {
+  border-color: rgba(233, 165, 63, 0.5);
+  color: var(--amber);
 }
 
 /* How it works */

@@ -18,19 +18,25 @@ npm run build      # writes dist/
 npm run preview
 ```
 
-The live pool strip calls `GET /api/v1/pool/summary` on the same origin. If the endpoint is unreachable, malformed, or slow, the strip shows clearly badged demo values instead of guessing live numbers.
+The live pool strip calls `GET /api/v1/pool/summary` on the same origin and distinguishes three truth states:
+
+- **live** — fresh reading, shown with a LIVE badge;
+- **stale** — the gateway reports `stale: true` or `mode: "stale"`, shown with a STALE badge plus age and last success time, never as live;
+- **demo** — the endpoint is unreachable, malformed, slow, or reports `mode: "demo"`, shown with clearly badged demo values.
 
 Accepted summary fields (flat or under `data` / `pool`):
 
 | Display | Keys |
 | --- | --- |
+| Mode | `mode` (`live`, `stale`, `demo`) |
+| Staleness | `stale`, `last_success_at`, `age_secs` |
 | Epoch | `epoch`, `currentEpoch` |
-| Workers | `workers`, `workerCount`, `activeWorkers` |
-| Leases | `leases`, `leaseCount`, `activeLeases` |
-| Verified candidates | `verifiedCandidates`, `verified_candidate_count` |
-| Seats / target | `seats` (number or `{ filled, target }`), `seatsTarget` |
+| Workers | `workers_online`, `workers`, `workerCount`, `activeWorkers` |
+| Leases | `leases_active`, `leases`, `leaseCount`, `activeLeases` |
+| Verified candidates | `candidates_verified`, `verifiedCandidates`, `verified_candidate_count` |
+| Seats / target | `seats: { known, active, target }`, `seatsTarget` |
 
-Seats target defaults to 225 when the API omits it.
+Seats are shown only when `seats.known === true` and `seats.active` is not null; otherwise the strip renders `—` / `unknown`, never `0`. A gateway `0` with `known: true` is displayed honestly. The seats target defaults to 225 when omitted. In live or stale mode the strip uses only gateway values — demo counters are never mixed in.
 
 ## Container
 
