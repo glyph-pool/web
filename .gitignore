@@ -1,4 +1,6 @@
 node_modules/
+.next/
+shots/
 dist/
 *.local
 .DS_Store
@@ -6,3 +8,4 @@ npm-debug.log*
 .env
 .env.*
 !.env.example
+*.tsbuildinfo

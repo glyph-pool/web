@@ -1,70 +1,65 @@
 # Glyph Pool web
 
-Public marketing and pool-status site for [Glyph Pool](https://github.com/glyph-pool), a Qubic mining pool. Static build — no backend.
+Public site and operator console for Glyph Pool. Next.js App Router, TypeScript, Node runtime.
 
 ## Stack
 
-- Vite 8 + React 19 + TypeScript
-- Plain CSS with custom properties (`src/styles.css`)
-- No external fonts, analytics, or runtime UI libraries
+- Next.js 16 (App Router, standalone output)
+- Elysia mounted in `app/api/app/[...path]/route.ts` for same-origin app APIs
+- TanStack Query v5 for pool, inventory, governance and release data
+- BetterAuth React client against the existing `/api/auth` service
+- shadcn/ui components on a custom monochrome token system
+- IBM Plex Sans / IBM Plex Mono via `next/font`
+- GSAP for the landing reveal and rail scroll progress
+- Framer Motion for auth, page and dialog transitions
+- `@lucasmarkes/hairline/react` for the hub figure
 
 ## Development
 
 ```sh
 npm ci
-npm run dev        # http://localhost:5173
+npm run dev        # http://localhost:3000
 npm run typecheck
-npm run build      # writes dist/
-npm run preview
+npm run build
+npm start
 ```
 
-The live pool strip calls `GET /api/v1/pool/summary` on the same origin and distinguishes three truth states:
+The browser calls `/api/app/*`. The Next server proxies to internal services:
 
-- **live** — fresh reading, shown with a LIVE badge;
-- **stale** — the gateway reports `stale: true` or `mode: "stale"`, shown with a STALE badge plus age and last success time, never as live;
-- **demo** — the endpoint is unreachable, malformed, slow, or reports `mode: "demo"`, shown with clearly badged demo values.
+| Variable | Default | Used for |
+| --- | --- | --- |
+| `GLYPH_GATEWAY_URL` | `http://gateway:8080` | `GET /v1/pool/summary` |
+| `GLYPH_INDEXER_URL` | `http://indexer:8080` | `GET /v1/indexer/inventory` |
+| `GLYPH_GOVERNANCE_URL` | `http://governance:8080` | proposals, tally, ballot |
+| `GLYPH_AUTH_ORIGIN` | `http://auth:8080` | local `/api/auth/*` proxy |
+| `NEXT_PUBLIC_APP_URL` | `https://pool.glyphq.org` | metadata base |
+| `GITHUB_TOKEN` | unset | optional release API rate limit |
 
-Accepted summary fields (flat or under `data` / `pool`):
+In production Caddy routes `/api/auth/*` and `/api/v1/*` directly to their services before requests reach this container. The app API also works as a standalone deployment with those variables set.
 
-| Display | Keys |
-| --- | --- |
-| Mode | `mode` (`live`, `stale`, `demo`) |
-| Staleness | `stale`, `last_success_at`, `age_secs` |
-| Epoch | `epoch`, `currentEpoch` |
-| Workers | `workers_online`, `workers`, `workerCount`, `activeWorkers` |
-| Leases | `leases_active`, `leases`, `leaseCount`, `activeLeases` |
-| Verified candidates | `candidates_verified`, `verifiedCandidates`, `verified_candidate_count` |
-| Seats / target | `seats: { known, active, target }`, `seatsTarget` |
+## Routes
 
-Seats are shown only when `seats.known === true` and `seats.active` is not null; otherwise the strip renders `—` / `unknown`, never `0`. A gateway `0` with `known: true` is displayed honestly. The seats target defaults to 225 when omitted. In live or stale mode the strip uses only gateway values — demo counters are never mixed in.
+- `/` — pool state, protocol, PPLNS, fees, governance, quickstart
+- `/download` — stable Linux, Windows and HiveOS links; checksums; network notes
+- `/login`, `/signup` — BetterAuth username/password and social sign-in
+- `/dashboard` — session-gated pool health, inventory, proposals and advisory ballot
+- `/onboarding` — worker token registration and miner setup
+- `/api/app/health` — Elysia smoke endpoint
+- `/download/miner/:platform` — resolves the current release asset (raw executable preferred, archive fallback) and redirects; Caddy proxies the stable paths here
+
+## Truth labels
+
+Pool data is labelled `Live`, `Stale`, `Demo`, `Connecting` or `Unavailable` from the gateway response. A stale snapshot carries its age and last success time. A failed upstream is reported as unavailable; counters are never fabricated. Seats are shown as unknown unless the gateway reports `seats.known` and a numeric `active` value.
 
 ## Container
 
 ```sh
 docker build -t glyph-pool/web .
-docker run --rm -p 8080:8080 glyph-pool/web
+docker run --rm -p 3000:3000 glyph-pool/web
 ```
 
-Multi-stage build: Node compiles the static bundle, Caddy serves `/srv` on port 8080 with SPA fallback and long-lived asset caching.
+The image is a multi-stage Next standalone build. It runs as a non-root user on port 3000. Compose sets service URLs and Caddy proxies `web:3000`.
 
-## CI/CD
+## CI
 
-`.github/workflows/ci.yml` runs `npm ci`, `npm run typecheck`, and `npm run build` on every pull request and push to `main`.
-
-On `main` it also:
-
-1. builds and pushes `ghcr.io/glyph-pool/web:latest` and `ghcr.io/glyph-pool/web:<sha>`;
-2. logs the deploy host into GHCR using `GITHUB_TOKEN` over stdin, then runs `./scripts/deploy.sh web <sha>` in `/opt/glyph-pool/app`.
-
-Required repository secrets: `SSH_HOST`, `SSH_USER`, `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS`.
-
-## Layout
-
-```
-src/components/   page sections and shared UI
-src/hooks/        pool summary fetch with demo fallback
-src/lib/          formatting helpers
-src/styles.css    design system and layout
-Caddyfile         static serving / SPA fallback
-Dockerfile        build + runtime image
-```
+`.github/workflows/ci.yml` runs `npm ci`, `npm run typecheck` and `npm run build`, then publishes the image on `main` and invokes `scripts/deploy.sh web <sha>`.

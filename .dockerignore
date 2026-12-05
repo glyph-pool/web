@@ -1,7 +1,12 @@
 node_modules
+.next
+shots
 dist
 .git
 .github
 .gitignore
 .dockerignore
 *.md
+.env
+.env.*
+!.env.example
