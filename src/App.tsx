@@ -7,8 +7,13 @@ import Fees from "./components/Fees";
 import Governance from "./components/Governance";
 import Quickstart from "./components/Quickstart";
 import Footer from "./components/Footer";
+import Auth from "./components/Auth";
 
 export default function App() {
+  const path = window.location.pathname.replace(/\/$/, "");
+  if (path === "/login" || path === "/signup") {
+    return <Auth mode={path === "/signup" ? "signup" : "login"} />;
+  }
   return (
     <div className="page">
       <a className="skip-link" href="#main">

@@ -23,9 +23,12 @@ export default function Header() {
             </a>
           ))}
         </nav>
-        <a className="btn btn-primary btn-small header-cta" href="#quickstart">
-          Start mining
-        </a>
+        <div className="header-actions">
+          <a className="header-login" href="/login">Sign in</a>
+          <a className="btn btn-primary btn-small header-cta" href="#quickstart">
+            Start mining
+          </a>
+        </div>
       </div>
     </header>
   );
