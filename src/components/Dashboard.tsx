@@ -12,6 +12,7 @@ export default function Dashboard() {
   const [checked, setChecked] = useState(false);
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [inventory, setInventory] = useState<Record<string, unknown> | null>(null);
+  const [ballotError, setBallotError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -42,6 +43,20 @@ export default function Dashboard() {
     }).catch(() => {});
     return () => { cancelled = true; };
   }, [session]);
+
+  async function castBallot(proposalId: string, choice: string) {
+    setBallotError(null);
+    const response = await fetch(`/api/v1/governance/proposals/${encodeURIComponent(proposalId)}/ballot`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ choice }),
+    });
+    if (!response.ok) {
+      const body = await response.json().catch(() => null);
+      setBallotError(body?.detail ?? "ballot not recorded");
+    }
+  }
 
   async function signOut() {
     await fetch("/api/auth/sign-out", { method: "POST", credentials: "include" });
@@ -94,10 +109,16 @@ export default function Dashboard() {
               <li key={proposal.proposal_id}>
                 <a href={proposal.url} target="_blank" rel="noreferrer">{proposal.title}</a>
                 <span className="mono">{proposal.contract === "6" ? "GQMPROP" : "CCF"} · epoch {proposal.epoch} · {proposal.status}</span>
+                <span className="ballot-actions">
+                  <button className="btn btn-ghost btn-small" onClick={() => castBallot(proposal.proposal_id, "yes")}>Yes</button>
+                  <button className="btn btn-ghost btn-small" onClick={() => castBallot(proposal.proposal_id, "no")}>No</button>
+                  <button className="btn btn-ghost btn-small" onClick={() => castBallot(proposal.proposal_id, "abstain")}>Abstain</button>
+                </span>
               </li>
             ))}
           </ul>
         )}
+        {ballotError && <p className="auth-error" role="alert">{ballotError}</p>}
       </section>
     </main>
   );
