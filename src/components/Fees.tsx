@@ -1,6 +1,5 @@
 const rows = [
   { label: "Pool fee", value: "1.2%" },
-  { label: "Upstream hosting pass-through", value: "6%" },
   { label: "All-in operations cost", value: "7.2%", strong: true },
 ];
 
@@ -17,8 +16,8 @@ export default function Fees() {
             <h2 id="fees-title">Fees, before you mine.</h2>
           </div>
           <p className="section-lede section-lede-narrow">
-            The pool fee is one number. The hosting pass-through is another. Both are shown here, not buried in a
-            settlement statement.
+            The pool fee is one number. The all-in operations cost includes upstream hosting and is shown before you
+            mine, not buried in a settlement statement.
           </p>
         </div>
 
@@ -39,16 +38,11 @@ export default function Fees() {
               ))}
             </dl>
             <p className="fee-statement">
-              <strong>6% upstream hosting pass-through; 7.2% all-in operations cost.</strong> The all-in figure is the
-              pool fee plus the upstream pass-through: 1.2% + 6% = 7.2%.
+              <strong>7.2% all-in operations cost.</strong> This combines the 1.2% pool fee with upstream hosting.
+              Your settlement statement itemizes both.
             </p>
-            <div className="fee-split" aria-hidden="true">
-              <span className="fee-split-pool" />
-              <span className="fee-split-hosting" />
-            </div>
             <p className="fee-scale mono">
               <span>1.2% pool</span>
-              <span>6% hosting</span>
               <span>7.2% all-in</span>
             </p>
           </div>

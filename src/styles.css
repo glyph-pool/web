@@ -996,23 +996,6 @@ code {
   color: #171207;
 }
 
-.fee-split {
-  display: flex;
-  height: 8px;
-  margin-top: 1.6rem;
-  background: rgba(23, 18, 7, 0.16);
-}
-
-.fee-split-pool {
-  width: 16.666%;
-  background: #171207;
-}
-
-.fee-split-hosting {
-  width: 83.334%;
-  background: rgba(23, 18, 7, 0.45);
-}
-
 .fee-scale {
   display: flex;
   justify-content: space-between;

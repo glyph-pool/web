@@ -5,6 +5,7 @@ const SUMMARY_ENDPOINT = "/api/v1/pool/summary";
 const REQUEST_TIMEOUT_MS = 7000;
 
 export type PoolSummary = {
+  mode: string | null;
   epoch: number | null;
   workers: number | null;
   leases: number | null;
@@ -20,6 +21,7 @@ export type PoolState =
 
 /** Clearly-labelled demo values, only used when the live endpoint cannot answer. */
 const DEMO_SUMMARY: PoolSummary = {
+  mode: "demo",
   epoch: 128,
   workers: 42,
   leases: 61,
@@ -77,10 +79,29 @@ function normaliseSummary(payload: unknown): PoolSummary {
   const source = isObject(payload.data) ? payload.data : isObject(payload.pool) ? payload.pool : payload;
 
   const summary: PoolSummary = {
+    mode: typeof source.mode === "string" ? source.mode : null,
     epoch: numberFrom(source, ["epoch", "currentEpoch", "current_epoch", "epochNumber", "epoch_number"]),
-    workers: numberFrom(source, ["workers", "workerCount", "worker_count", "activeWorkers", "active_workers"]),
-    leases: numberFrom(source, ["leases", "leaseCount", "lease_count", "activeLeases", "active_leases"]),
+    workers: numberFrom(source, [
+      "workers_online",
+      "workersOnline",
+      "workers",
+      "workerCount",
+      "worker_count",
+      "activeWorkers",
+      "active_workers",
+    ]),
+    leases: numberFrom(source, [
+      "leases_active",
+      "leasesActive",
+      "leases",
+      "leaseCount",
+      "lease_count",
+      "activeLeases",
+      "active_leases",
+    ]),
     verifiedCandidates: numberFrom(source, [
+      "candidates_verified",
+      "candidatesVerified",
       "verifiedCandidates",
       "verified_candidates",
       "verifiedCandidateCount",
@@ -147,7 +168,16 @@ export function usePoolSummary() {
     fetchSummary(controller.signal)
       .then((summary) => {
         if (cancelled) return;
-        setState({ status: "live", summary, fetchedAt: Date.now(), reason: null });
+        if (summary.mode === "live") {
+          setState({ status: "live", summary, fetchedAt: Date.now(), reason: null });
+        } else {
+          setState({
+            status: "demo",
+            summary,
+            fetchedAt: Date.now(),
+            reason: "gateway reports demo mode",
+          });
+        }
       })
       .catch((error: unknown) => {
         if (cancelled) return;
