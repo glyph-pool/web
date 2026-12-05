@@ -42,8 +42,8 @@ jobs:
           context: .
           push: true
           tags: |
-            ghcr.io/abysspool/web:latest
-            ghcr.io/abysspool/web:${{ github.sha }}
+            ghcr.io/glyph-pool/web:latest
+            ghcr.io/glyph-pool/web:${{ github.sha }}
 
   deploy:
     needs: image
@@ -72,4 +72,4 @@ jobs:
           printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes "$SSH_USER@$SSH_HOST" \
             "docker login ghcr.io -u '$GHCR_USER' --password-stdin"
           ssh -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes "$SSH_USER@$SSH_HOST" \
-            "cd /opt/abysspool/app && ./scripts/deploy.sh web $GIT_SHA"
+            "cd /opt/glyph-pool/app && ./scripts/deploy.sh web $GIT_SHA"

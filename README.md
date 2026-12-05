@@ -1,6 +1,6 @@
-# AbyssPool web
+# Glyph Pool web
 
-Public marketing and pool-status site for [AbyssPool](https://github.com/abysspool), a Qubic mining pool. Static build — no backend.
+Public marketing and pool-status site for [Glyph Pool](https://github.com/glyph-pool), a Qubic mining pool. Static build — no backend.
 
 ## Stack
 
@@ -35,8 +35,8 @@ Seats target defaults to 225 when the API omits it.
 ## Container
 
 ```sh
-docker build -t abysspool/web .
-docker run --rm -p 8080:8080 abysspool/web
+docker build -t glyph-pool/web .
+docker run --rm -p 8080:8080 glyph-pool/web
 ```
 
 Multi-stage build: Node compiles the static bundle, Caddy serves `/srv` on port 8080 with SPA fallback and long-lived asset caching.
@@ -47,8 +47,8 @@ Multi-stage build: Node compiles the static bundle, Caddy serves `/srv` on port 
 
 On `main` it also:
 
-1. builds and pushes `ghcr.io/abysspool/web:latest` and `ghcr.io/abysspool/web:<sha>`;
-2. logs the deploy host into GHCR using `GITHUB_TOKEN` over stdin, then runs `./scripts/deploy.sh web <sha>` in `/opt/abysspool/app`.
+1. builds and pushes `ghcr.io/glyph-pool/web:latest` and `ghcr.io/glyph-pool/web:<sha>`;
+2. logs the deploy host into GHCR using `GITHUB_TOKEN` over stdin, then runs `./scripts/deploy.sh web <sha>` in `/opt/glyph-pool/app`.
 
 Required repository secrets: `SSH_HOST`, `SSH_USER`, `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS`.
 
