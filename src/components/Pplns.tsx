@@ -9,7 +9,7 @@ const points = [
   },
   {
     title: "No per-identity PPLNS",
-    body: "AbyssPool does not run a second, per-identity PPLNS book that can drift away from chain state. One ledger, public and replayable.",
+    body: "Glyph Pool does not run a second, per-identity PPLNS book that can drift away from chain state. One ledger, public and replayable.",
   },
 ];
 

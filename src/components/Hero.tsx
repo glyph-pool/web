@@ -7,7 +7,7 @@ const flow = [
   {
     index: "02",
     title: "Compute",
-    body: "The leased workload is computed by abysspool-miner.",
+    body: "The leased workload is computed by the pool miner.",
   },
   {
     index: "03",

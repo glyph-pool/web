@@ -8,10 +8,10 @@ const poolLinks = [
 ];
 
 const repos = [
-  { href: "https://github.com/abysspool/web", label: "web" },
-  { href: "https://github.com/abysspool/miner", label: "miner" },
-  { href: "https://github.com/abysspool/platform", label: "platform" },
-  { href: "https://github.com/abysspool/infra", label: "infra" },
+  { href: "https://github.com/glyph-pool/web", label: "web" },
+  { href: "https://github.com/glyph-pool/miner", label: "miner" },
+  { href: "https://github.com/glyph-pool/platform", label: "platform" },
+  { href: "https://github.com/glyph-pool/infra", label: "infra" },
 ];
 
 export default function Footer() {
@@ -47,14 +47,14 @@ export default function Footer() {
           <a href="https://pool.glyphq.org/api" rel="noreferrer" className="mono footer-gateway">
             pool.glyphq.org/api
           </a>
-          <a href="https://github.com/abysspool" rel="noreferrer">
-            github.com/abysspool
+          <a href="https://github.com/glyph-pool" rel="noreferrer">
+            github.com/glyph-pool
           </a>
         </div>
       </div>
 
       <div className="shell footer-base">
-        <span>© {new Date().getFullYear()} AbyssPool</span>
+        <span>© {new Date().getFullYear()} Glyph Pool</span>
         <span className="mono">Built for Qubic</span>
       </div>
     </footer>

@@ -2,7 +2,7 @@ import CopyButton from "./CopyButton";
 
 const commands = [
   "git clone \\",
-  "  https://github.com/abysspool/miner.git",
+  "  https://github.com/glyph-pool/miner.git",
   "cd miner",
   "cargo build --release",
   "./target/release/abysspool-miner \\",
@@ -20,11 +20,11 @@ export default function Quickstart() {
           </p>
           <h2 id="quickstart-title">Point a miner at the pool.</h2>
           <p className="section-lede">
-            Build the miner from source, then run it against the AbyssPool gateway. The lease, verification, and commit
+            Build the miner from source, then run it against the Glyph Pool gateway. The lease, verification, and commit
             flow is handled by the pool; your job is compute.
           </p>
-          <a className="text-link" href="https://github.com/abysspool/miner" rel="noreferrer">
-            github.com/abysspool/miner
+          <a className="text-link" href="https://github.com/glyph-pool/miner" rel="noreferrer">
+            github.com/glyph-pool/miner
             <span aria-hidden="true"> ↗</span>
           </a>
           <dl className="quickstart-notes">
@@ -53,7 +53,7 @@ export default function Quickstart() {
                 git clone \
               </span>
               <span className="term-line term-cont">
-                {"    "}https://github.com/abysspool/miner.git
+                {"    "}https://github.com/glyph-pool/miner.git
               </span>
               <span className="term-line">
                 <span className="term-prompt" aria-hidden="true">

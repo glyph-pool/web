@@ -13,7 +13,7 @@ export default function Header() {
   return (
     <header className="site-header">
       <div className="shell header-inner">
-        <a className="wordmark-link" href="#top" aria-label="AbyssPool, back to top">
+        <a className="wordmark-link" href="#top" aria-label="Glyph Pool, back to top">
           <Wordmark />
         </a>
         <nav className="site-nav" aria-label="Primary">

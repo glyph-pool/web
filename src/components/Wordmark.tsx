@@ -5,7 +5,7 @@ export function Wordmark({ className = "" }: { className?: string }) {
         <path d="M12 1.5 22.5 12 12 22.5 1.5 12Z" fill="none" stroke="currentColor" strokeWidth="1.5" />
         <path d="M12 8 16 12 12 16 8 12Z" fill="currentColor" />
       </svg>
-      <span>AbyssPool</span>
+      <span>Glyph Pool</span>
     </span>
   );
 }
