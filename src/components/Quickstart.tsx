@@ -5,7 +5,7 @@ const commands = [
   "  https://github.com/glyph-pool/miner.git",
   "cd miner",
   "cargo build --release",
-  "./target/release/abysspool-miner \\",
+  "./target/release/glyph-pool-miner \\",
   "  --gateway https://pool.glyphq.org/api",
 ].join("\n");
 
@@ -34,7 +34,7 @@ export default function Quickstart() {
             </div>
             <div>
               <dt>Binary</dt>
-              <dd className="mono">abysspool-miner</dd>
+              <dd className="mono">glyph-pool-miner</dd>
             </div>
           </dl>
         </div>
@@ -71,7 +71,7 @@ export default function Quickstart() {
                 <span className="term-prompt" aria-hidden="true">
                   $
                 </span>{" "}
-                ./target/release/abysspool-miner \
+                ./target/release/glyph-pool-miner \
               </span>
               <span className="term-line term-cont">
                 {"    "}--gateway https://pool.glyphq.org/api
