@@ -8,11 +8,15 @@ import Governance from "./components/Governance";
 import Quickstart from "./components/Quickstart";
 import Footer from "./components/Footer";
 import Auth from "./components/Auth";
+import Dashboard from "./components/Dashboard";
 
 export default function App() {
   const path = window.location.pathname.replace(/\/$/, "");
   if (path === "/login" || path === "/signup") {
     return <Auth mode={path === "/signup" ? "signup" : "login"} />;
+  }
+  if (path === "/dashboard") {
+    return <Dashboard />;
   }
   return (
     <div className="page">
