@@ -95,7 +95,7 @@ export type DownloadAsset = {
   id: "linux" | "windows" | "hiveos";
   label: string;
   platform: string;
-  kind: "raw executable" | "archive" | "release artifact";
+  kind: "raw executable" | "archive" | "release artifact" | "installer";
   href: string;
   file: string;
   releaseFile: string | null;

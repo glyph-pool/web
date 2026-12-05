@@ -52,11 +52,8 @@ function pickAsset(assets: GithubAsset[], id: DownloadAsset["id"]): GithubAsset 
     );
   }
 
-  return (
-    assets.find((asset) => /hiveos/i.test(asset.name) && !isRaw(asset.name)) ??
-    assets.find((asset) => /hiveos/i.test(asset.name)) ??
-    null
-  );
+  // HiveOS is installed by the shell installer, not served as an archive.
+  return null;
 }
 
 function enrich(base: DownloadAsset, assets: GithubAsset[]): DownloadAsset {

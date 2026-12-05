@@ -56,14 +56,13 @@ function windowsCommandFor(kind: DownloadAsset["kind"]): string {
 }
 
 const hiveCommand = [
-  "curl -fL https://pool.glyphq.org/download/miner/hiveos \\",
-  "  -o glyphminer-hiveos.tar.gz",
-  "tar -xzf glyphminer-hiveos.tar.gz",
+  "curl -fsSL https://miner.glyphq.org/install.sh | sh -s -- --hiveos",
 ].join("\n");
 
 function kindLabel(kind: DownloadAsset["kind"]): string {
   if (kind === "raw executable") return "raw binary";
   if (kind === "archive") return "archive";
+  if (kind === "installer") return "installer";
   return "release artifact";
 }
 
@@ -197,7 +196,7 @@ export function DownloadBody() {
                 <p className="break-all font-mono text-[13px]">{asset.file}</p>
                 <p className="mt-1 text-[11.5px] leading-relaxed text-muted">
                   {asset.id === "hiveos"
-                    ? "HiveOS package with rig scripts. Extract it before use."
+                    ? "Installs the binary, wrapper and h-config.sh under /hive/miners/custom. No archive to extract."
                     : asset.kind === "raw executable"
                       ? "Raw executable. Download, mark executable, and run with --gateway."
                       : asset.kind === "archive"
@@ -208,7 +207,7 @@ export function DownloadBody() {
               <Button asChild variant="outline" size="sm">
                 <a href={asset.href}>
                   <ArrowDownToLine aria-hidden="true" />
-                  Download
+                  {asset.kind === "installer" ? "Installer" : "Download"}
                 </a>
               </Button>
             </div>
@@ -237,7 +236,7 @@ export function DownloadBody() {
               command={windowsCommandFor(windowsKind)}
               foot={`${kindLabel(windowsKind)} · stable path resolves the newest release`}
             />
-            <Terminal title="shell · hiveos" command={hiveCommand} foot="archive · not a raw binary" />
+            <Terminal title="shell · hiveos" command={hiveCommand} foot="installer · no archive" />
           </div>
         </section>
 

@@ -9,6 +9,14 @@ export async function GET(
   { params }: { params: Promise<{ platform: string }> },
 ) {
   const { platform } = await params;
+  if (platform === "hiveos") {
+    // HiveOS uses the installer so users get the wrapper and h-config.sh
+    // without extracting an archive.
+    return NextResponse.redirect("https://miner.glyphq.org/install.sh", {
+      status: 302,
+      headers: { "cache-control": "public, max-age=300" },
+    });
+  }
   const asset = await resolveDownload(platform);
 
   if (asset) {
