@@ -4,30 +4,43 @@ export const SEATS_TARGET = 225;
 const SUMMARY_ENDPOINT = "/api/v1/pool/summary";
 const REQUEST_TIMEOUT_MS = 7000;
 
+export type PoolMode = "live" | "stale" | "demo";
+
+export type PoolSeats = {
+  known: boolean;
+  active: number | null;
+  target: number;
+};
+
 export type PoolSummary = {
-  mode: string | null;
+  mode: PoolMode;
+  stale: boolean;
   epoch: number | null;
   workers: number | null;
   leases: number | null;
   verifiedCandidates: number | null;
-  seats: number | null;
-  seatsTarget: number;
+  seats: PoolSeats;
+  lastSuccessAt: string | null;
+  ageSecs: number | null;
 };
 
 export type PoolState =
   | { status: "loading"; summary: null; fetchedAt: null; reason: null }
   | { status: "live"; summary: PoolSummary; fetchedAt: number; reason: null }
+  | { status: "stale"; summary: PoolSummary; fetchedAt: number; reason: null }
   | { status: "demo"; summary: PoolSummary; fetchedAt: number; reason: string };
 
 /** Clearly-labelled demo values, only used when the live endpoint cannot answer. */
 const DEMO_SUMMARY: PoolSummary = {
   mode: "demo",
+  stale: false,
   epoch: 128,
   workers: 42,
   leases: 61,
   verifiedCandidates: 1284,
-  seats: 42,
-  seatsTarget: SEATS_TARGET,
+  seats: { known: true, active: 42, target: SEATS_TARGET },
+  lastSuccessAt: null,
+  ageSecs: null,
 };
 
 type JsonObject = Record<string, unknown>;
@@ -52,15 +65,17 @@ function numberFrom(source: JsonObject, keys: readonly string[]): number | null 
   return null;
 }
 
-function seatsFrom(source: JsonObject): number | null {
-  const seats = source.seats;
-  if (typeof seats === "number" && Number.isFinite(seats) && seats >= 0) {
-    return seats;
+function timestampFrom(source: JsonObject): string | null {
+  const value = source.last_success_at ?? source.lastSuccessAt ?? source.lastSuccess;
+  if (typeof value === "string" && value.trim() !== "") {
+    return value.trim();
   }
-  if (isObject(seats)) {
-    return numberFrom(seats, ["filled", "count", "used", "active"]);
+  if (typeof value === "number" && Number.isFinite(value) && value > 0) {
+    const millis = value > 1e12 ? value : value * 1000;
+    const date = new Date(millis);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString();
   }
-  return numberFrom(source, ["seatsFilled", "seats_filled", "activeSeats", "active_seats"]);
+  return null;
 }
 
 function seatsTargetFrom(source: JsonObject): number {
@@ -71,15 +86,41 @@ function seatsTargetFrom(source: JsonObject): number {
   return target !== null && target > 0 ? target : SEATS_TARGET;
 }
 
+function seatsFrom(source: JsonObject): PoolSeats {
+  const seats = source.seats;
+  const target = seatsTargetFrom(source);
+
+  if (!isObject(seats)) {
+    return { known: false, active: null, target };
+  }
+
+  return {
+    known: seats.known === true,
+    active: numberFrom(seats, ["active"]),
+    target,
+  };
+}
+
+function modeFrom(source: JsonObject, stale: boolean): PoolMode {
+  if (stale) return "stale";
+
+  const mode = typeof source.mode === "string" ? source.mode.toLowerCase() : "";
+  if (mode === "demo") return "demo";
+  if (mode === "stale") return "stale";
+  return "live";
+}
+
 function normaliseSummary(payload: unknown): PoolSummary {
   if (!isObject(payload)) {
     throw new Error("pool summary was not a JSON object");
   }
 
   const source = isObject(payload.data) ? payload.data : isObject(payload.pool) ? payload.pool : payload;
+  const stale = source.stale === true || source.stale === "true";
 
   const summary: PoolSummary = {
-    mode: typeof source.mode === "string" ? source.mode : null,
+    mode: modeFrom(source, stale),
+    stale,
     epoch: numberFrom(source, ["epoch", "currentEpoch", "current_epoch", "epochNumber", "epoch_number"]),
     workers: numberFrom(source, [
       "workers_online",
@@ -109,16 +150,24 @@ function normaliseSummary(payload: unknown): PoolSummary {
       "verified",
     ]),
     seats: seatsFrom(source),
-    seatsTarget: seatsTargetFrom(source),
+    lastSuccessAt: timestampFrom(source),
+    ageSecs: numberFrom(source, ["age_secs", "ageSecs", "age"]),
   };
 
-  if (
-    summary.epoch === null &&
-    summary.workers === null &&
-    summary.leases === null &&
-    summary.verifiedCandidates === null &&
-    summary.seats === null
-  ) {
+  const recognised =
+    summary.mode !== "live" ||
+    summary.stale ||
+    summary.epoch !== null ||
+    summary.workers !== null ||
+    summary.leases !== null ||
+    summary.verifiedCandidates !== null ||
+    isObject(source.seats) ||
+    "seats" in source ||
+    summary.lastSuccessAt !== null ||
+    summary.ageSecs !== null ||
+    typeof source.mode === "string";
+
+  if (!recognised) {
     throw new Error("pool summary had no recognisable pool fields");
   }
 
@@ -168,16 +217,24 @@ export function usePoolSummary() {
     fetchSummary(controller.signal)
       .then((summary) => {
         if (cancelled) return;
-        if (summary.mode === "live") {
-          setState({ status: "live", summary, fetchedAt: Date.now(), reason: null });
-        } else {
+        const fetchedAt = Date.now();
+
+        if (summary.mode === "demo") {
           setState({
             status: "demo",
             summary,
-            fetchedAt: Date.now(),
+            fetchedAt,
             reason: "gateway reports demo mode",
           });
+          return;
         }
+
+        setState({
+          status: summary.mode === "live" ? "live" : "stale",
+          summary,
+          fetchedAt,
+          reason: null,
+        });
       })
       .catch((error: unknown) => {
         if (cancelled) return;
