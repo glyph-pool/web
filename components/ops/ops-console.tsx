@@ -1133,6 +1133,7 @@ function FeeCostSeatSection({ data, asOf }: { data: OpsStatus; asOf: string | nu
   const cycle = accounting.cycle;
   const reconciliation = payout.last_reconciliation?.status ?? null;
   const reconciliationEpoch = payout.last_reconciliation?.epoch ?? null;
+  const lastClosedEpoch = payout.recent_closed_epochs[0] ?? null;
 
   const gross = amount(cycle?.gross_qu);
   const expectedProviderFee = expectedFee(gross, fees.provider_percent);
@@ -1297,6 +1298,14 @@ function FeeCostSeatSection({ data, asOf }: { data: OpsStatus; asOf: string | nu
           </h3>
           <dl className="mt-2 grid grid-cols-2 gap-x-6">
             <KV label="Closed epochs" value={count(payout.closed_epoch_count)} />
+            <KV
+              label="Last closed epoch"
+              value={
+                lastClosedEpoch === null
+                  ? "unknown"
+                  : `${count(lastClosedEpoch.epoch)} · ${qu(lastClosedEpoch.gross_qu)}`
+              }
+            />
             <KV label="Intents" value={count(payout.intents.intents_total)} />
             <KV label="Planned" value={qu(payout.intents.planned_qu)} />
             <KV label="Paid" value={qu(payout.intents.paid_qu)} />
@@ -1304,6 +1313,7 @@ function FeeCostSeatSection({ data, asOf }: { data: OpsStatus; asOf: string | nu
             <KV label="Instruction ready" value={qu(payout.intents.instruction_ready_qu)} />
             <KV label="Unmatched revenue" value={qu(payout.unmatched_revenue_total_qu)} />
             <KV label="Last reconciliation" value={label(reconciliation)} />
+            <KV label="Reconciled at" value={stamp(payout.last_reconciliation?.created_at)} />
           </dl>
         </div>
       </div>
@@ -1330,6 +1340,10 @@ function FeeCostSeatSection({ data, asOf }: { data: OpsStatus; asOf: string | nu
           <KV label="Excluded" value={count(cycle?.excluded_count)} />
           <KV label="Attempts" value={count(cycle?.attempt_count)} />
           <KV label="Accepted" value={count(cycle?.accepted_count)} />
+          <KV label="Improved" value={count(cycle?.improved_count)} />
+          <KV label="Accept / attempt" value={ppmPercent(cycle?.accepted_per_attempt_ppm)} />
+          <KV label="Weight rows" value={count(accounting.weights.rows)} />
+          <KV label="Total weight" value={accounting.weights.total_weight ?? "unknown"} />
         </div>
       </div>
 
