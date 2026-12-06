@@ -22,29 +22,9 @@ import {
   formatTimestamp,
 } from "@/lib/format";
 import { ApiError, useCastBallot, useInventory, usePoolSummary, useProposals, useTally } from "@/lib/queries";
-import type { BallotChoice, Inventory, PoolSummary } from "@/lib/types";
+import type { BallotChoice } from "@/lib/types";
 
 const BALLOT_CHOICES: BallotChoice[] = ["yes", "no", "abstain"];
-
-function healthAlerts(pool?: PoolSummary, inventory?: Inventory): string[] {
-  const alerts: string[] = [];
-  if (!pool) return alerts;
-  if (pool.mode === "stale") {
-    alerts.push(
-      `Gateway counters are stale${pool.age_secs === null ? "" : ` by ${formatAge(pool.age_secs)}`}.`,
-    );
-  }
-  if (pool.mode === "demo") {
-    alerts.push("Gateway is reporting demo counters, not live pool data.");
-  }
-  if (pool.workers_online === 0) alerts.push("No miner workers are online.");
-  if (pool.leases_active === 0) alerts.push("No active leases; mining is not advancing.");
-  if (!pool.seats.known) alerts.push("Qualified seat count is unavailable.");
-  if (inventory?.last_errors.length) {
-    alerts.push(`Indexer feed errors: ${inventory.last_errors.join(", ")}.`);
-  }
-  return alerts;
-}
 
 export function DashboardClient() {
   const router = useRouter();
@@ -304,15 +284,6 @@ export function DashboardClient() {
                         ? `Live · updated ${formatClock(pool.dataUpdatedAt)} · source ${pool.data.counters_source}`
                         : "Reading /api/v1/pool/summary"}
                 </p>
-                {healthAlerts(pool.data, inventory.data).length > 0 ? (
-                  <ul role="alert" className="mt-3 space-y-1 border-l border-warn pl-3 font-mono text-[10.5px] leading-relaxed text-warn">
-                    {healthAlerts(pool.data, inventory.data).map((alert) => (
-                      <li key={alert}>{alert}</li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="mt-3 font-mono text-[10.5px] text-muted">No active operator alerts.</p>
-                )}
               </>
             )}
           </section>
