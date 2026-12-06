@@ -11,7 +11,7 @@ export const fetchCache = "force-no-store";
 
 export const metadata: Metadata = {
   title: "Operator console",
-  description: "Private Glyph Pool operator console. Read-only lease, verifier, submission and tree state.",
+  description: "Private Glyph Pool operator console. Read-only lease, verifier, fleet, queue, zero-submit, fee and seat readiness state.",
   robots: { index: false, follow: false },
 };
 

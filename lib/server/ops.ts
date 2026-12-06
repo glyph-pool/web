@@ -7,10 +7,14 @@ import {
 } from "@/lib/server/upstream";
 import type { PoolActivity } from "@/lib/types";
 import type {
+  OpsAccounting,
+  OpsAccountingCycle,
   OpsAlert,
   OpsBottleneck,
   OpsBottlenecks,
+  OpsClosedEpoch,
   OpsCoordinator,
+  OpsFees,
   OpsFleet,
   OpsIdentities,
   OpsIdentity,
@@ -18,8 +22,10 @@ import type {
   OpsLastSelection,
   OpsLeases,
   OpsLink,
+  OpsPayout,
   OpsPool,
   OpsProvider,
+  OpsReconciliation,
   OpsScheduler,
   OpsSeverity,
   OpsSourceReport,
@@ -36,10 +42,14 @@ const COORDINATOR_BASE = process.env.GLYPH_COORDINATOR_URL ?? "http://coordinato
 const SCHEDULER_BASE = process.env.GLYPH_SCHEDULER_URL ?? "http://scheduler:8080";
 const VERIFIER_BASE = process.env.GLYPH_VERIFIER_URL ?? "http://verifier:8080";
 const SUBMITTER_BASE = process.env.GLYPH_SUBMITTER_URL ?? "http://submitter:8080";
+const ACCOUNTING_BASE = process.env.GLYPH_ACCOUNTING_URL ?? "http://accounting:8080";
+const PAYOUT_BASE = process.env.GLYPH_PAYOUT_URL ?? "http://payout:8080";
 
 const FETCH_TIMEOUT_MS = 4_500;
 const METRICS_TIMEOUT_MS = 4_000;
 const DATA_TTL_MS = 5_000;
+/** Contracted node/API provider fee. The pool fee is commercial, not checked here. */
+const PROVIDER_FEE_PERCENT = 6;
 
 const VERIFIER_REASON_PREFIX = "glyph_pool_verifier_reason_";
 const VERIFIER_REASON_SUFFIX = "_total";
@@ -62,6 +72,13 @@ function num(value: unknown): number | null {
 
 function text(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+/** Preserve quoted integer/decimal amounts; never coerce them through Number. */
+function decimal(value: unknown): string | null {
+  if (typeof value === "string" && value.trim().length > 0) return value.trim();
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return null;
 }
 
 function flag(value: unknown): boolean | null {
@@ -190,6 +207,105 @@ function normalizePool(raw: JsonRecord | null): OpsPool {
       active: num(seats?.active),
       known: flag(seats?.known),
     },
+  };
+}
+
+function normalizeFees(raw: JsonRecord | null, source: OpsSourceReport): OpsFees {
+  const fees = asRecord(raw?.fees);
+  return {
+    pool_percent: num(fees?.pool_percent),
+    provider_percent: num(fees?.provider_percent),
+    source: source.ok ? "gateway" : null,
+    fetched_at: source.fetched_at,
+  };
+}
+
+function normalizeAccountingCycle(raw: JsonRecord | null): OpsAccountingCycle | null {
+  if (!raw) return null;
+  return {
+    status: text(raw.status),
+    gross_qu: decimal(raw.gross_qu),
+    provider_fee_qu: decimal(raw.provider_fee_qu),
+    pool_fee_qu: decimal(raw.pool_fee_qu),
+    operations_fee_qu: decimal(raw.operations_fee_qu),
+    operations_fee_ppm: num(raw.operations_fee_ppm),
+    distributable_qu: decimal(raw.distributable_qu),
+    reserve_qu: decimal(raw.reserve_qu),
+    eligible_count: num(raw.eligible_count),
+    excluded_count: num(raw.excluded_count),
+    attempt_count: num(raw.attempt_count),
+    accepted_count: num(raw.accepted_count),
+    improved_count: num(raw.improved_count),
+    reward_per_attempt_qu: decimal(raw.reward_per_attempt_qu),
+    reward_per_accepted_qu: decimal(raw.reward_per_accepted_qu),
+    cost_per_accepted_qu: decimal(raw.cost_per_accepted_qu),
+    accepted_per_attempt_ppm: num(raw.accepted_per_attempt_ppm),
+    closed_at: text(raw.closed_at),
+    updated_at: text(raw.updated_at),
+  };
+}
+
+function normalizeAccounting(raw: JsonRecord | null, source: OpsSourceReport): OpsAccounting {
+  const counts = asRecord(raw?.counts);
+  const weights = asRecord(raw?.weights);
+  return {
+    fetched_at: source.fetched_at,
+    up: source.ok,
+    detail: source.detail,
+    epoch: num(raw?.epoch),
+    cycle: normalizeAccountingCycle(asRecord(raw?.cycle)),
+    counts: {
+      candidates_total: num(counts?.candidates_total),
+      candidates_eligible: num(counts?.candidates_eligible),
+    },
+    weights: {
+      rows: num(weights?.rows),
+      total_weight: decimal(weights?.total_weight),
+    },
+    payouts_promised: flag(asRecord(raw?.payouts)?.promised),
+  };
+}
+
+function normalizeClosedEpoch(value: unknown): OpsClosedEpoch | null {
+  const record = asRecord(value);
+  if (!record) return null;
+  return {
+    epoch: num(record.epoch),
+    gross_qu: decimal(record.gross_qu),
+    distributable_qu: decimal(record.distributable_qu),
+    closed_at: text(record.closed_at),
+  };
+}
+
+function normalizeReconciliation(raw: JsonRecord | null): OpsReconciliation | null {
+  if (!raw) return null;
+  return {
+    status: text(raw.status),
+    epoch: num(raw.epoch),
+    created_at: text(raw.created_at),
+  };
+}
+
+function normalizePayout(raw: JsonRecord | null, source: OpsSourceReport): OpsPayout {
+  const intents = asRecord(raw?.intents);
+  return {
+    fetched_at: source.fetched_at,
+    up: source.ok,
+    detail: source.detail,
+    closed_epoch_count: num(raw?.closed_epoch_count),
+    recent_closed_epochs: asArray(raw?.recent_closed_epochs)
+      .map(normalizeClosedEpoch)
+      .filter((row): row is OpsClosedEpoch => row !== null),
+    intents: {
+      intents_total: num(intents?.intents_total),
+      planned_qu: decimal(intents?.planned_qu),
+      approved_qu: decimal(intents?.approved_qu),
+      instruction_ready_qu: decimal(intents?.instruction_ready_qu),
+      paid_qu: decimal(intents?.paid_qu),
+      cancelled_qu: decimal(intents?.cancelled_qu),
+    },
+    unmatched_revenue_total_qu: decimal(raw?.unmatched_revenue_total_qu),
+    last_reconciliation: normalizeReconciliation(asRecord(raw?.last_reconciliation)),
   };
 }
 
@@ -534,17 +650,26 @@ function normalizeVerifier(metrics: MetricsFetch, coordinator: OpsCoordinator | 
 function normalizeFleet(
   coordinator: OpsCoordinator | null,
   scheduler: OpsScheduler,
+  gateway: JsonRecord | null,
+  pool: OpsPool,
 ): OpsFleet {
+  const modes = asRecord(gateway?.workers_by_mode) ?? asRecord(gateway?.device_modes);
+  const cpu = num(modes?.cpu);
+  const gpu = num(modes?.gpu);
+  const both = num(modes?.both);
+  const unknown = num(modes?.unknown);
+  const known = [cpu, gpu, both, unknown].some((value) => value !== null);
   return {
-    cpu: null,
-    gpu: null,
-    both: null,
-    unknown: null,
-    active: coordinator?.workers.active ?? null,
-    gateway_online: coordinator?.pool.workers_online ?? null,
+    cpu,
+    gpu,
+    both,
+    unknown,
+    active: coordinator?.workers.active ?? coordinator?.pool.workers_online ?? pool.workers_online,
+    gateway_online: coordinator?.pool.workers_online ?? pool.workers_online,
     last_mode: scheduler.last_selection?.device_mode ?? null,
-    detail:
-      "The read-only gateway summary exposes one online-worker count, not a device-mode breakdown. Mode counts are unknown; only the last granted lease mode is observed.",
+    detail: known
+      ? "Device-mode counts are reported by the gateway summary. Capability budgets come from the scheduler."
+      : "No read-only worker capability/version distribution is exposed by the gateway summary. Mode counts are unknown; only the last granted lease mode and scheduler capability budgets are observed. Use the ops-day0 capability query for per-worker inventory.",
   };
 }
 
@@ -572,6 +697,9 @@ function buildAlerts(
   pool: OpsPool,
   activity: PoolActivity | null,
   verifier: OpsVerifier,
+  fees: OpsFees,
+  accounting: OpsAccounting,
+  payout: OpsPayout,
 ): OpsAlert[] {
   const alerts: OpsAlert[] = [];
   const seen = new Set<string>();
@@ -648,6 +776,61 @@ function buildAlerts(
     );
   }
 
+  if (pool.seats.known === false && pool.mode === "live") {
+    push(
+      "warning",
+      "seats_unknown",
+      "Gateway is live but qualified seat inventory is not indexed yet; seat readiness is unknown.",
+    );
+  }
+  if (!accounting.up) {
+    push(
+      "warning",
+      "accounting_unavailable",
+      "Accounting summary is unavailable; fee, cost and close readiness are unknown.",
+    );
+  } else {
+    const cycle = accounting.cycle;
+    if (cycle && Number(cycle.gross_qu ?? 0) > 0 && cycle.provider_fee_qu === "0") {
+      push(
+        "warning",
+        "provider_fee_missing",
+        "Accounting cycle has gross revenue but a zero provider fee; check the epoch fee configuration.",
+      );
+    }
+  }
+  if (!payout.up) {
+    push(
+      "warning",
+      "payout_unavailable",
+      "Payout summary is unavailable; settlement and reconciliation readiness are unknown.",
+    );
+  }
+  if (
+    fees.provider_percent !== null &&
+    Math.abs(fees.provider_percent - PROVIDER_FEE_PERCENT) > 0.001
+  ) {
+    push(
+      "warning",
+      "provider_fee_config",
+      `Gateway reports a ${fees.provider_percent}% provider fee; the contracted value is ${PROVIDER_FEE_PERCENT}%.`,
+    );
+  }
+  const reconciliation = payout.last_reconciliation?.status ?? null;
+  if (reconciliation === "variance" || reconciliation === "shortfall" || reconciliation === "duplicate_suspected") {
+    push(
+      "critical",
+      "settlement_not_zero_variance",
+      `Last payout reconciliation status is ${reconciliation}; freeze settlement and follow the reconciliation runbook.`,
+    );
+  } else if (reconciliation === "unmatched_receipts") {
+    push(
+      "warning",
+      "settlement_unmatched",
+      "Last payout reconciliation reports unmatched receipts or payouts.",
+    );
+  }
+
   const order: Record<OpsSeverity, number> = { critical: 0, warning: 1, info: 2 };
   return alerts.sort((left, right) => order[left.severity] - order[right.severity]);
 }
@@ -692,6 +875,16 @@ function opsLinks(): OpsLink[] {
       href: "/api/app/ops/source/submitter",
       note: "protected raw status",
     },
+    {
+      label: "Accounting summary",
+      href: "/api/app/ops/source/accounting",
+      note: "protected raw settlement accounting",
+    },
+    {
+      label: "Payout summary",
+      href: "/api/app/ops/source/payout",
+      note: "protected raw payout and reconciliation state",
+    },
   ];
 }
 
@@ -705,16 +898,27 @@ async function collectActivity(): Promise<{ activity: PoolActivity | null; error
 }
 
 async function loadOpsData(): Promise<OpsData> {
-  const [coordinatorFetch, gatewayFetch, inventoryFetch, schedulerFetch, predictionsFetch, verifierMetrics, activityResult] =
-    await Promise.all([
-      fetchJson("coordinator", COORDINATOR_BASE, "/v1/coordinator/status"),
-      fetchJson("gateway", GATEWAY_BASE, "/v1/pool/summary"),
-      fetchJson("indexer", INDEXER_BASE, "/v1/indexer/inventory"),
-      fetchJson("scheduler", SCHEDULER_BASE, "/v1/scheduler/status"),
-      fetchJson("predictions", SCHEDULER_BASE, "/v1/scheduler/predictions", 6_000),
-      fetchMetrics("verifier", VERIFIER_BASE),
-      collectActivity(),
-    ]);
+  const [
+    coordinatorFetch,
+    gatewayFetch,
+    inventoryFetch,
+    schedulerFetch,
+    predictionsFetch,
+    verifierMetrics,
+    accountingFetch,
+    payoutFetch,
+    activityResult,
+  ] = await Promise.all([
+    fetchJson("coordinator", COORDINATOR_BASE, "/v1/coordinator/status"),
+    fetchJson("gateway", GATEWAY_BASE, "/v1/pool/summary"),
+    fetchJson("indexer", INDEXER_BASE, "/v1/indexer/inventory"),
+    fetchJson("scheduler", SCHEDULER_BASE, "/v1/scheduler/status"),
+    fetchJson("predictions", SCHEDULER_BASE, "/v1/scheduler/predictions", 6_000),
+    fetchMetrics("verifier", VERIFIER_BASE),
+    fetchJson("accounting", ACCOUNTING_BASE, "/v1/accounting/summary"),
+    fetchJson("payout", PAYOUT_BASE, "/v1/payout/summary"),
+    collectActivity(),
+  ]);
 
   const coordinatorRecord = asRecord(coordinatorFetch.data);
   const coordinator =
@@ -733,7 +937,15 @@ async function loadOpsData(): Promise<OpsData> {
   const identities = normalizeIdentities(asRecord(predictionsFetch.data), predictionsFetch.source);
   const verifier = normalizeVerifier(verifierMetrics, coordinator);
   const tree = normalizeTree(inventory, identities, inventoryFetch.source);
-  const fleet = normalizeFleet(coordinator, scheduler);
+  const fees = normalizeFees(asRecord(gatewayFetch.data), gatewayFetch.source);
+  const accounting = normalizeAccounting(asRecord(accountingFetch.data), accountingFetch.source);
+  const payout = normalizePayout(asRecord(payoutFetch.data), payoutFetch.source);
+  const fleet = normalizeFleet(
+    coordinator,
+    scheduler,
+    asRecord(gatewayFetch.data),
+    pool,
+  );
 
   const activity = activityResult.activity;
   const activitySource: OpsSourceReport = {
@@ -751,12 +963,15 @@ async function loadOpsData(): Promise<OpsData> {
     schedulerFetch.source,
     predictionsFetch.source,
     verifierMetrics.source,
+    accountingFetch.source,
+    payoutFetch.source,
     activitySource,
   ];
 
   return {
     coordinator,
     pool,
+    fees,
     gateway_source: gatewayFetch.source,
     activity,
     activity_source: activitySource,
@@ -766,8 +981,10 @@ async function loadOpsData(): Promise<OpsData> {
     tree,
     inventory,
     inventory_source: inventoryFetch.source,
+    accounting,
+    payout,
     fleet,
-    alerts: buildAlerts(coordinator, pool, activity, verifier),
+    alerts: buildAlerts(coordinator, pool, activity, verifier, fees, accounting, payout),
     sources,
     links: opsLinks(),
   };
@@ -791,6 +1008,8 @@ export const OPS_SOURCE_NAMES = [
   "predictions",
   "submitter",
   "verifier",
+  "accounting",
+  "payout",
 ] as const;
 
 export type OpsSourceName = (typeof OPS_SOURCE_NAMES)[number];
@@ -826,18 +1045,17 @@ export async function loadOpsRawSource(name: OpsSourceName): Promise<OpsRawSourc
     return { status: 200, contentType: "text/plain; charset=utf-8", body };
   }
 
-  const target =
-    name === "coordinator"
-      ? { base: COORDINATOR_BASE, path: "/v1/coordinator/status" }
-      : name === "gateway"
-        ? { base: GATEWAY_BASE, path: "/v1/pool/summary" }
-        : name === "indexer"
-          ? { base: INDEXER_BASE, path: "/v1/indexer/inventory" }
-          : name === "scheduler"
-            ? { base: SCHEDULER_BASE, path: "/v1/scheduler/status" }
-            : name === "predictions"
-              ? { base: SCHEDULER_BASE, path: "/v1/scheduler/predictions" }
-              : { base: SUBMITTER_BASE, path: "/v1/submitter/status" };
+  const targets: Record<Exclude<OpsSourceName, "verifier">, { base: string; path: string }> = {
+    coordinator: { base: COORDINATOR_BASE, path: "/v1/coordinator/status" },
+    gateway: { base: GATEWAY_BASE, path: "/v1/pool/summary" },
+    indexer: { base: INDEXER_BASE, path: "/v1/indexer/inventory" },
+    scheduler: { base: SCHEDULER_BASE, path: "/v1/scheduler/status" },
+    predictions: { base: SCHEDULER_BASE, path: "/v1/scheduler/predictions" },
+    submitter: { base: SUBMITTER_BASE, path: "/v1/submitter/status" },
+    accounting: { base: ACCOUNTING_BASE, path: "/v1/accounting/summary" },
+    payout: { base: PAYOUT_BASE, path: "/v1/payout/summary" },
+  };
+  const target = targets[name];
 
   const result = await upstream(target.base, target.path, {}, 6_000);
   return {

@@ -262,6 +262,83 @@ export type OpsInventory = {
   last_errors: string[];
 };
 
+export type OpsFees = {
+  pool_percent: number | null;
+  provider_percent: number | null;
+  source: string | null;
+  fetched_at: string | null;
+};
+
+export type OpsAccountingCycle = {
+  status: string | null;
+  gross_qu: string | null;
+  provider_fee_qu: string | null;
+  pool_fee_qu: string | null;
+  operations_fee_qu: string | null;
+  operations_fee_ppm: number | null;
+  distributable_qu: string | null;
+  reserve_qu: string | null;
+  eligible_count: number | null;
+  excluded_count: number | null;
+  attempt_count: number | null;
+  accepted_count: number | null;
+  improved_count: number | null;
+  reward_per_attempt_qu: string | null;
+  reward_per_accepted_qu: string | null;
+  cost_per_accepted_qu: string | null;
+  accepted_per_attempt_ppm: number | null;
+  closed_at: string | null;
+  updated_at: string | null;
+};
+
+export type OpsAccounting = {
+  fetched_at: string | null;
+  up: boolean;
+  detail: string | null;
+  epoch: number | null;
+  cycle: OpsAccountingCycle | null;
+  counts: {
+    candidates_total: number | null;
+    candidates_eligible: number | null;
+  };
+  weights: {
+    rows: number | null;
+    total_weight: string | null;
+  };
+  payouts_promised: boolean | null;
+};
+
+export type OpsClosedEpoch = {
+  epoch: number | null;
+  gross_qu: string | null;
+  distributable_qu: string | null;
+  closed_at: string | null;
+};
+
+export type OpsReconciliation = {
+  status: string | null;
+  epoch: number | null;
+  created_at: string | null;
+};
+
+export type OpsPayout = {
+  fetched_at: string | null;
+  up: boolean;
+  detail: string | null;
+  closed_epoch_count: number | null;
+  recent_closed_epochs: OpsClosedEpoch[];
+  intents: {
+    intents_total: number | null;
+    planned_qu: string | null;
+    approved_qu: string | null;
+    instruction_ready_qu: string | null;
+    paid_qu: string | null;
+    cancelled_qu: string | null;
+  };
+  unmatched_revenue_total_qu: string | null;
+  last_reconciliation: OpsReconciliation | null;
+};
+
 export type OpsLink = {
   label: string;
   href: string | null;
@@ -274,6 +351,7 @@ export type OpsStatus = {
   viewer: OpsViewer;
   coordinator: OpsCoordinator | null;
   pool: OpsPool;
+  fees: OpsFees;
   gateway_source: OpsSourceReport;
   activity: PoolActivity | null;
   activity_source: OpsSourceReport;
@@ -283,6 +361,8 @@ export type OpsStatus = {
   tree: OpsTree;
   inventory: OpsInventory | null;
   inventory_source: OpsSourceReport;
+  accounting: OpsAccounting;
+  payout: OpsPayout;
   fleet: OpsFleet;
   alerts: OpsAlert[];
   sources: OpsSourceReport[];
