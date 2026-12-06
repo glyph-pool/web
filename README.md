@@ -30,6 +30,7 @@ The browser calls `/api/app/*`. The Next server proxies to internal services:
 | --- | --- | --- |
 | `GLYPH_GATEWAY_URL` | `http://gateway:8080` | `GET /v1/pool/summary` |
 | `GLYPH_INDEXER_URL` | `http://indexer:8080` | `GET /v1/indexer/inventory` |
+| `GLYPH_VERIFIER_URL` | `http://verifier:8080` | `GET /metrics` for rejection reasons |
 | `GLYPH_GOVERNANCE_URL` | `http://governance:8080` | proposals, tally, ballot |
 | `GLYPH_AUTH_ORIGIN` | `http://auth:8080` | local `/api/auth/*` proxy |
 | `NEXT_PUBLIC_APP_URL` | `https://pool.glyphq.org` | metadata base |
@@ -42,7 +43,7 @@ In production Caddy routes `/api/auth/*` and `/api/v1/*` directly to their servi
 - `/` — pool state, protocol, PPLNS, fees, governance, quickstart
 - `/download` — stable Linux, Windows and HiveOS links; checksums; network notes
 - `/login`, `/signup` — BetterAuth username/password and social sign-in
-- `/dashboard` — session-gated pool health, inventory, proposals and advisory ballot
+- `/dashboard` — session-gated pool health, candidate activity, inventory, proposals and advisory ballot
 - `/onboarding` — worker token registration and miner setup
 - `/api/app/health` — Elysia smoke endpoint
 - `/download/miner/:platform` — resolves the current release asset (raw executable preferred, archive fallback) and redirects; Caddy proxies the stable paths here
@@ -50,6 +51,8 @@ In production Caddy routes `/api/auth/*` and `/api/v1/*` directly to their servi
 ## Truth labels
 
 Pool data is labelled `Live`, `Stale`, `Demo`, `Connecting` or `Unavailable` from the gateway response. A stale snapshot carries its age and last success time. A failed upstream is reported as unavailable; counters are never fabricated. Seats are shown as unknown unless the gateway reports `seats.known` and a numeric `active` value.
+
+Candidate activity is derived server-side from the gateway's cumulative `candidates_accepted`/`candidates_rejected` counters and the verifier's per-reason counters. Rates need at least 30 seconds of observed samples, are capped to a one-hour window, and are withheld as unavailable rather than shown as zero when a service or counter is missing. The panel shows the observed window and sample time with every rate.
 
 ## Container
 

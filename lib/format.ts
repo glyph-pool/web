@@ -5,6 +5,23 @@ export function formatCount(value: number | null | undefined): string {
   return countFormat.format(value);
 }
 
+/**
+ * Compact rate for an hourly figure. Fractional rates stay fractional so a
+ * quiet pool does not round down to a misleading zero.
+ */
+export function formatRate(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "—";
+  if (value === 0) return "0";
+  if (value > 0 && value < 0.01) return "<0.01";
+  if (value < 1) return value.toFixed(2);
+  if (value < 10) return value.toFixed(1);
+  return Math.round(value).toLocaleString("en-US");
+}
+
+export function formatReason(reason: string): string {
+  return reason.replace(/_/g, " ");
+}
+
 export function formatTick(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return "—";
   return value.toLocaleString("en-US");

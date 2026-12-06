@@ -9,6 +9,7 @@ import {
   type UpstreamResult,
 } from "@/lib/server/upstream";
 import { getReleaseMetadata } from "@/lib/server/releases";
+import { collectPoolActivity } from "@/lib/server/activity";
 
 function passThrough(
   set: { status?: number | string; headers: Record<string, string | number | undefined> },
@@ -57,6 +58,10 @@ export const appApi = new Elysia({ prefix: "/api/app" })
     );
     set.headers["cache-control"] = "no-store";
     return passThrough(set, result, "inventory_unavailable");
+  })
+  .get("/pool/activity", async ({ set }) => {
+    set.headers["cache-control"] = "no-store";
+    return cached("pool-activity", 5_000, collectPoolActivity);
   })
   .get("/governance/proposals", async ({ set }) => {
     const result = await cached("proposals", 20_000, () =>

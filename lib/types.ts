@@ -22,6 +22,34 @@ export type PoolSummary = {
   };
 };
 
+export type ActivitySourceState = "ready" | "collecting" | "unavailable";
+
+export type RejectedReason = {
+  reason: string;
+  count: number;
+  per_hour: number;
+};
+
+/**
+ * Candidate activity sampled from the gateway and verifier Prometheus counters.
+ * Rates are measured over `window_secs` of observed samples and are `null`
+ * until at least 30 seconds of samples exist.
+ */
+export type PoolActivity = {
+  generated_at: string;
+  window_secs: number | null;
+  submissions_per_hour: number | null;
+  accepted_per_hour: number | null;
+  rejected_total_per_hour: number | null;
+  rejected_window_secs: number | null;
+  rejected: RejectedReason[];
+  sources: {
+    gateway: ActivitySourceState;
+    verifier: ActivitySourceState;
+  };
+  detail: string | null;
+};
+
 export type Inventory = {
   epoch: number;
   assignments: number;

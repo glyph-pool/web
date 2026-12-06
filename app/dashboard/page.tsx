@@ -5,7 +5,7 @@ import { SiteHeader } from "@/components/site/site-header";
 
 export const metadata: Metadata = {
   title: "Console",
-  description: "Glyph Pool operator console: pool health, indexed inventory and advisory governance ballots.",
+  description: "Glyph Pool operator console: pool health, candidate activity, indexed inventory and advisory governance ballots.",
   robots: { index: false, follow: false },
 };
 

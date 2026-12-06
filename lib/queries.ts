@@ -6,6 +6,7 @@ import type {
   BallotChoice,
   BallotResponse,
   Inventory,
+  PoolActivity,
   PoolSummary,
   ProposalsResponse,
   ReleaseMetadata,
@@ -57,6 +58,18 @@ export function usePoolSummary(enabled = true) {
     enabled,
     staleTime: 8_000,
     refetchInterval: 15_000,
+    retry: 0,
+  });
+}
+
+export function usePoolActivity(enabled = true) {
+  return useQuery({
+    queryKey: ["pool-activity"],
+    queryFn: ({ signal }) => getJson<PoolActivity>("/api/app/pool/activity", signal),
+    enabled,
+    staleTime: 5_000,
+    refetchInterval: 15_000,
+    refetchOnWindowFocus: true,
     retry: 0,
   });
 }

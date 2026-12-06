@@ -7,6 +7,7 @@ import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AnimatedDialog } from "@/components/ui/animated-dialog";
 import { PoolAlerts } from "@/components/dashboard/pool-alerts";
+import { PoolActivityPanel } from "@/components/dashboard/pool-activity";
 import { ModeBadge, type Mode } from "@/components/site/mode-badge";
 import { useSessionGate } from "@/hooks/use-session-gate";
 import {
@@ -22,7 +23,15 @@ import {
   formatTick,
   formatTimestamp,
 } from "@/lib/format";
-import { ApiError, useCastBallot, useInventory, usePoolSummary, useProposals, useTally } from "@/lib/queries";
+import {
+  ApiError,
+  useCastBallot,
+  useInventory,
+  usePoolActivity,
+  usePoolSummary,
+  useProposals,
+  useTally,
+} from "@/lib/queries";
 import { poolHealth } from "@/lib/pool-health";
 import type { BallotChoice } from "@/lib/types";
 
@@ -34,6 +43,7 @@ export function DashboardClient() {
   const authenticated = gate.state.status === "authenticated";
 
   const pool = usePoolSummary(authenticated);
+  const activity = usePoolActivity(authenticated);
   const inventory = useInventory(authenticated);
   const proposalsQuery = useProposals(authenticated);
 
@@ -292,6 +302,22 @@ export function DashboardClient() {
               </>
             )}
           </section>
+
+          <PoolActivityPanel
+            activity={activity.data}
+            isPending={activity.isPending}
+            isError={activity.isError}
+            errorDetail={
+              activity.isError
+                ? errorText(activity.error, "The app API did not return the activity counters.")
+                : null
+            }
+            workersOnline={pool.data?.workers_online}
+            leasesActive={pool.data?.leases_active}
+            poolMode={mode}
+            onRetry={() => void activity.refetch()}
+            retrying={activity.isFetching}
+          />
 
           <section aria-labelledby="inventory-title" className="section-rule mt-10">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -565,6 +591,11 @@ function DataSourcesDialog() {
     >
       <dl className="border-t border-line">
         <SourceRow label="Pool state" value="/api/app/pool/summary" note="gateway · cached 6s" />
+        <SourceRow
+          label="Pool activity"
+          value="/api/app/pool/activity"
+          note="gateway + verifier counters · cached 5s"
+        />
         <SourceRow label="Inventory" value="/api/app/inventory" note="indexer · cached 12s" />
         <SourceRow label="Proposals" value="/api/app/governance/proposals" note="governance · cached 20s" />
         <SourceRow label="Tally" value="/api/app/governance/proposals/:id/tally" note="governance · cached 8s" />
