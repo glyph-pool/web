@@ -6,6 +6,7 @@ import type { PoolSummary } from "@/lib/types";
 import { formatAge, formatClock, formatCount, formatTick, formatTimestamp } from "@/lib/format";
 import { ModeBadge, type Mode } from "./mode-badge";
 import { PoolFigure } from "./pool-figure";
+import { PoolStatusLine } from "./pool-status-line";
 
 function modeOf(summary: PoolSummary | undefined, isError: boolean): Mode {
   if (isError) return "unavailable";
@@ -30,6 +31,10 @@ export function PoolRail() {
         <div className="flex items-center justify-between border-b border-line pb-3">
           <span className="mono-label">Pool state</span>
           <ModeBadge mode={mode} />
+        </div>
+
+        <div className="mt-3">
+          <PoolStatusLine summary={summary} isError={query.isError} />
         </div>
 
         <div className="relative mt-4 overflow-hidden">

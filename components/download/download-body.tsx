@@ -4,8 +4,9 @@ import Link from "next/link";
 import { ArrowDownToLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Terminal } from "@/components/site/terminal";
+import { PoolStatusLine } from "@/components/site/pool-status-line";
 import { DOWNLOAD_ASSETS, RELEASE_PAGE } from "@/lib/downloads";
-import { useDownloadMetadata } from "@/lib/queries";
+import { useDownloadMetadata, usePoolSummary } from "@/lib/queries";
 import { formatDate } from "@/lib/format";
 import type { DownloadAsset } from "@/lib/types";
 
@@ -68,6 +69,7 @@ function kindLabel(kind: DownloadAsset["kind"]): string {
 
 export function DownloadBody() {
   const query = useDownloadMetadata();
+  const pool = usePoolSummary();
   const metadata = query.data;
   const assets = metadata?.assets ?? DOWNLOAD_ASSETS;
   const version = metadata?.version;
@@ -83,6 +85,10 @@ export function DownloadBody() {
           <div className="flex items-center justify-between border-b border-line pb-3">
             <span className="mono-label">Release channel</span>
             <span className="font-mono text-[10.5px] text-muted">stable links</span>
+          </div>
+
+          <div className="mt-3">
+            <PoolStatusLine summary={pool.data} isError={pool.isError} />
           </div>
 
           <div className="mt-4">
@@ -170,6 +176,7 @@ export function DownloadBody() {
             >
               release ↗
             </a>
+            <PoolStatusLine summary={pool.data} isError={pool.isError} className="basis-full" />
           </div>
         </section>
 

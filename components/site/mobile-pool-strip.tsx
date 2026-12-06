@@ -3,6 +3,7 @@
 import { usePoolSummary } from "@/lib/queries";
 import { formatCount, formatTick } from "@/lib/format";
 import { ModeBadge, type Mode } from "./mode-badge";
+import { PoolStatusLine } from "./pool-status-line";
 
 export function MobilePoolStrip() {
   const query = usePoolSummary();
@@ -19,6 +20,11 @@ export function MobilePoolStrip() {
           {summary ? `epoch ${formatCount(summary.epoch)} / tick ${formatTick(summary.tick)}` : "reading summary"}
         </span>
       </div>
+      <PoolStatusLine
+        summary={summary}
+        isError={query.isError}
+        className="border-b border-line py-2"
+      />
       <dl className="grid grid-cols-3 border-b border-line">
         <div className="border-r border-line-soft py-3 pr-3">
           <dt className="mono-label">Seats</dt>

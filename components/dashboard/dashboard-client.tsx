@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AnimatedDialog } from "@/components/ui/animated-dialog";
+import { PoolAlerts } from "@/components/dashboard/pool-alerts";
 import { ModeBadge, type Mode } from "@/components/site/mode-badge";
 import { useSessionGate } from "@/hooks/use-session-gate";
 import {
@@ -22,6 +23,7 @@ import {
   formatTimestamp,
 } from "@/lib/format";
 import { ApiError, useCastBallot, useInventory, usePoolSummary, useProposals, useTally } from "@/lib/queries";
+import { poolHealth } from "@/lib/pool-health";
 import type { BallotChoice } from "@/lib/types";
 
 const BALLOT_CHOICES: BallotChoice[] = ["yes", "no", "abstain"];
@@ -120,6 +122,13 @@ export function DashboardClient() {
   const selectedChoice = selected ? sessionBallots[selected.proposal_id] : undefined;
   const tallyRows = new Map((tally.data?.choices ?? []).map((row) => [row.choice, row]));
   const tallyTotal = tally.data?.total_ballots ?? 0;
+  const health = poolHealth(pool.data, {
+    isError: pool.isError,
+    errorDetail: pool.isError
+      ? errorText(pool.error, "The app API did not return the gateway summary.")
+      : undefined,
+    inventory: inventory.data,
+  });
 
   return (
     <main id="main" className="shell">
@@ -252,13 +261,9 @@ export function DashboardClient() {
               </div>
             </div>
 
-            {pool.isError ? (
-              <ErrorLine
-                title="Pool summary unavailable."
-                detail={errorText(pool.error, "The app API did not return the gateway summary.")}
-                onRetry={() => void pool.refetch()}
-              />
-            ) : (
+            <PoolAlerts health={health} onRetry={() => void pool.refetch()} retrying={pool.isFetching} />
+
+            {pool.isError ? null : (
               <>
                 <dl className="mt-5 grid grid-cols-2 gap-px border-y border-line bg-line-soft sm:grid-cols-3">
                   <Stat label="Epoch" value={formatCount(pool.data?.epoch)} />
