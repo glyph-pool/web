@@ -20,7 +20,7 @@
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "format": "biome format --write .",
-    "test": "vitest run --passWithNoTests",
+    "test": "svelte-kit sync && vitest run --passWithNoTests",
     "test:watch": "vitest",
     "build:node": "ADAPTER=node vite build"
   },
