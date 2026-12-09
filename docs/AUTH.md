@@ -78,15 +78,11 @@ export const authClient = createAuthClient({
 await authClient.signIn.username({
   username,
   password,
-  fetchOptions: {
-    headers: { 'x-captcha-response': turnstileToken },
-  },
 });
 ```
 
 - Endpoint: `POST /api/auth/sign-in/username`.
-- One generic failure message for invalid username/password and captcha failure. Do not reveal which
-  field failed.
+- One generic failure message for invalid username/password. Do not reveal which field failed.
 - On success the API returns `Set-Cookie`; the browser stores it because the request is credentialed.
 - Redirect only to a relative path that starts with a single `/`; reject `//host` and absolute URLs.
   `safeRedirectPath` in `src/lib/auth/credentials.ts` enforces this, with `/dashboard` as the
@@ -105,9 +101,6 @@ await authClient.signUp.email({
   name: username,
   email,
   password,
-  fetchOptions: {
-    headers: { 'x-captcha-response': turnstileToken },
-  },
 });
 ```
 
@@ -178,9 +171,10 @@ for miners is handled by the TUI, not by this site.
 
 - Site key: `PUBLIC_TURNSTILE_SITE_KEY` (safe to expose).
 - Secret: `TURNSTILE_SECRET_KEY` in the pool only.
-- The widget renders on `/login` and `/register` only when `PUBLIC_TURNSTILE_SITE_KEY` is non-empty.
-  With no site key, the forms submit no captcha header; the pool only enables its captcha plugin
-  when it has a secret. There is no placeholder or auto-solved widget.
+- The widget renders on `/register` only when `PUBLIC_TURNSTILE_SITE_KEY` is non-empty. Sign-in is
+  username/password only so the TUI can authenticate and is protected by edge rate limits. With no
+  site key, the registration form submits no captcha header; the pool only enables its captcha
+  plugin when it has a secret. There is no placeholder or auto-solved widget.
 - `src/lib/components/Turnstile.svelte` loads Cloudflare's explicit-render script once and mounts
   the widget with the dark theme. It is reset after any failed submit so the next attempt gets a
   fresh token.

@@ -36,14 +36,12 @@ Implemented in:
 Purpose: username/password sign-in for the web session.
 
 - Implemented in `src/routes/login/+page.svelte`.
-- Form fields: `username`, `password`, and the Turnstile widget when a site key is configured.
+- Form fields: `username`, `password`.
 - Client: better-auth `signIn.username({ username, password })`; the username is normalized to
   lowercase before submission.
-- Turnstile: the widget renders only with a non-empty `PUBLIC_TURNSTILE_SITE_KEY`; the token is
-  passed in the `x-captcha-response` header and reset after a failed submit.
 - Success: redirect to a validated `redirectTo`, defaulting to `/dashboard`.
-- Failure: one generic message for unknown user, wrong password, and captcha failure; network and
-  rate-limit failures get distinct copy.
+- Failure: one generic message for unknown user or wrong password; network and rate-limit failures
+  get distinct copy.
 - No password reset in the first surface; the provider identity and pool login are separate.
 
 Must not prefill credentials, log passwords, or render a fake session.
@@ -60,7 +58,7 @@ Purpose: create a pool account with a username and password.
   `.invalid` is reserved by RFC 2606.
 - The pool enforces username uniqueness and normalization; the web validates length and allowed
   characters immediately and otherwise shows the returned error.
-- Turnstile is optional and forwarded the same way as `/login`.
+- Turnstile is optional; the registration page forwards the token as `x-captcha-response`.
 - Success: the pool's sign-up `autoSignIn` sets the session cookie. With Turnstile enabled the
   page confirms that session instead of replaying the consumed single-use token; without Turnstile
   it also performs an explicit username sign-in. It redirects to `/dashboard` only once a session

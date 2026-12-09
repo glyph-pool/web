@@ -1,19 +1,12 @@
 <script lang="ts">
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
-import { PUBLIC_TURNSTILE_SITE_KEY } from '$env/static/public';
 import { authClient } from '$lib/auth/client';
 import { normalizeUsername, safeRedirectPath, validateUsername } from '$lib/auth/credentials';
 import { signInFailureMessage } from '$lib/auth/errors';
-// biome-ignore lint/correctness/noUnusedImports: referenced by the template
-import Turnstile from '$lib/components/Turnstile.svelte';
-
-const turnstileSiteKey = PUBLIC_TURNSTILE_SITE_KEY;
 
 let username = $state('');
 let password = $state('');
-let turnstileToken = $state('');
-let turnstileWidget = $state<{ reset: () => void }>();
 let error = $state<string | null>(null);
 let pending = $state(false);
 
@@ -33,19 +26,11 @@ async function onSubmit(event: SubmitEvent): Promise<void> {
     return;
   }
 
-  if (turnstileSiteKey && turnstileToken.length === 0) {
-    error = 'Complete the verification challenge first.';
-    return;
-  }
-
   pending = true;
   try {
     const result = await authClient.signIn.username({
       username: normalizeUsername(trimmedUsername),
       password,
-      ...(turnstileToken.length > 0
-        ? { fetchOptions: { headers: { 'x-captcha-response': turnstileToken } } }
-        : {}),
     });
     if (result.error) {
       error = signInFailureMessage(result.error);
@@ -57,10 +42,6 @@ async function onSubmit(event: SubmitEvent): Promise<void> {
     error = 'Could not reach the pool API. Check your connection and try again.';
   } finally {
     pending = false;
-    if (turnstileSiteKey) {
-      turnstileToken = '';
-      turnstileWidget?.reset();
-    }
   }
 }
 </script>
@@ -117,19 +98,6 @@ async function onSubmit(event: SubmitEvent): Promise<void> {
           placeholder="Your password"
         />
       </label>
-
-      {#if turnstileSiteKey}
-        <div class="flex flex-col gap-2">
-          <span class="eyebrow">Verification</span>
-          <Turnstile
-            bind:this={turnstileWidget}
-            siteKey={turnstileSiteKey}
-            onToken={(token) => (turnstileToken = token)}
-            onExpire={() => (turnstileToken = '')}
-            onError={(message) => (error = message)}
-          />
-        </div>
-      {/if}
 
       {#if error}
         <p

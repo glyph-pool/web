@@ -83,14 +83,16 @@ live in the `pool`/`infra` deployments.
 
 ## Turnstile
 
-- Widget on `/login` and `/register`, rendered with `PUBLIC_TURNSTILE_SITE_KEY`.
-- The token is sent as `x-captcha-response`; the pool verifies it with `TURNSTILE_SECRET_KEY`.
+- Widget on `/register`, rendered with `PUBLIC_TURNSTILE_SITE_KEY`. Sign-in is username/password only
+  so the TUI can authenticate; protect it with edge rate limits.
+- The registration token is sent as `x-captcha-response`; the pool verifies it with
+  `TURNSTILE_SECRET_KEY`.
 - Allowed origins for the widget: `pool.glyphq.org` (and `localhost` for development).
 - CSP must include `https://challenges.cloudflare.com` in `script-src`, `frame-src`, and
   `connect-src`; the widget also needs inline styles/scripts as documented by Cloudflare, so use
   nonces rather than broad `unsafe-inline` where possible.
-- If Turnstile is degraded, login fails closed with a retry message. There is no bypass flag in the
-  web build.
+- If Turnstile is degraded, sign-up fails closed with a retry message. Sign-in is unaffected. There
+  is no bypass flag in the web build.
 
 ## Cache rules
 
