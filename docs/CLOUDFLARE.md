@@ -72,13 +72,13 @@ Workers with static assets is the supported path in this scaffold.
 
 ## Environment
 
-| Variable                    | Where                | Notes                                         |
-| --------------------------- | -------------------- | --------------------------------------------- |
-| `PUBLIC_API_BASE_URL`       | Build env            | Same origin, `https://pool.glyphq.org`         |
+| Variable                    | Where                | Notes                                             |
+| --------------------------- | -------------------- | ------------------------------------------------- |
+| `PUBLIC_API_BASE_URL`       | Build env            | Same origin, `https://pool.glyphq.org`            |
 | `API_ORIGIN`                | Worker var           | Private API origin, `https://api.pool.glyphq.org` |
-| `PUBLIC_TURNSTILE_SITE_KEY` | Build env            | Public site key                               |
-| `ORIGIN`                    | adapter-node runtime | Public origin, e.g. `https://pool.glyphq.org` |
-| `PORT`, `HOST`              | adapter-node runtime | Defaults `3000`, `0.0.0.0`                    |
+| `PUBLIC_TURNSTILE_SITE_KEY` | Build env            | Public site key                                   |
+| `ORIGIN`                    | adapter-node runtime | Public origin, e.g. `https://pool.glyphq.org`     |
+| `PORT`, `HOST`              | adapter-node runtime | Defaults `3000`, `0.0.0.0`                        |
 
 No secret belongs in the web build. The Turnstile secret, pool API token, database URL, and R2 keys
 live in the `pool`/`infra` deployments.

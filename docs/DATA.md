@@ -24,23 +24,23 @@ what the web is allowed to know.
 The pool owns these contracts (see the pool repository `docs/API.md`). The web must accept the
 schemas as returned and fail closed on unknown shapes rather than guessing fields.
 
-| Method | Path                         | Used by                 | Auth               | Cache                 |
-| ------ | ---------------------------- | ----------------------- | ------------------ | --------------------- |
-| `GET`  | `/v1/public/pool`            | `/dashboard`, `/status` | Public             | `s-maxage=30`, SWR 60 |
-| `GET`  | `/v1/public/stats`           | `/dashboard`            | Public             | `s-maxage=30`, SWR 60 |
-| `GET`  | `/v1/public/epochs`          | `/dashboard`            | Public             | `s-maxage=30`, SWR 60 |
-| `GET`  | `/v1/public/leaderboard`     | `/dashboard`            | Public             | `s-maxage=30`, SWR 60 |
-| `GET`  | `/healthz`                   | `/status`               | Public             | `s-maxage=15`         |
-| `GET`  | `/readyz`                    | `/status`               | Public             | `s-maxage=15`         |
-| `GET`  | `/api/auth/get-session`      | session guard           | Cookie or bearer   | `no-store`            |
-| `GET`  | `/v1/me`                     | `/dashboard`            | Session            | `no-store`            |
-| `GET`  | `/v1/me/miners`              | `/dashboard`, `/miners` | Session            | `no-store`            |
-| `GET`  | `/v1/me/shares`              | `/dashboard`            | Session            | `no-store`            |
-| `GET`  | `/v1/me/credits`             | `/dashboard`            | Session            | `no-store`            |
-| `GET`  | `/v1/me/payouts`             | `/payouts`              | Session            | `no-store`            |
+| Method | Path                         | Used by                 | Auth                 | Cache                 |
+| ------ | ---------------------------- | ----------------------- | -------------------- | --------------------- |
+| `GET`  | `/v1/public/pool`            | `/dashboard`, `/status` | Public               | `s-maxage=30`, SWR 60 |
+| `GET`  | `/v1/public/stats`           | `/dashboard`            | Public               | `s-maxage=30`, SWR 60 |
+| `GET`  | `/v1/public/epochs`          | `/dashboard`            | Public               | `s-maxage=30`, SWR 60 |
+| `GET`  | `/v1/public/leaderboard`     | `/dashboard`            | Public               | `s-maxage=30`, SWR 60 |
+| `GET`  | `/healthz`                   | `/status`               | Public               | `s-maxage=15`         |
+| `GET`  | `/readyz`                    | `/status`               | Public               | `s-maxage=15`         |
+| `GET`  | `/api/auth/get-session`      | session guard           | Cookie or bearer     | `no-store`            |
+| `GET`  | `/v1/me`                     | `/dashboard`            | Session              | `no-store`            |
+| `GET`  | `/v1/me/miners`              | `/dashboard`, `/miners` | Session              | `no-store`            |
+| `GET`  | `/v1/me/shares`              | `/dashboard`            | Session              | `no-store`            |
+| `GET`  | `/v1/me/credits`             | `/dashboard`            | Session              | `no-store`            |
+| `GET`  | `/v1/me/payouts`             | `/payouts`              | Session              | `no-store`            |
 | `POST` | `/api/auth/sign-in/username` | `/login`                | Public, rate-limited | `no-store`            |
-| `POST` | `/api/auth/sign-up/email`    | `/register`             | Public + Turnstile | `no-store`            |
-| `POST` | `/api/auth/sign-out`         | dashboard shell         | Session            | `no-store`            |
+| `POST` | `/api/auth/sign-up/email`    | `/register`             | Public + Turnstile   | `no-store`            |
+| `POST` | `/api/auth/sign-out`         | dashboard shell         | Session              | `no-store`            |
 
 Errors use `application/problem+json` with `type`, `title`, `status`, `detail`, `code`. The web maps
 `code` to UI copy; it never displays `detail` verbatim. A `401` from an authenticated endpoint
@@ -121,12 +121,12 @@ Rules for the implementation:
 
 ## Environment
 
-| Variable                    | Scope  | Purpose                                                       |
-| --------------------------- | ------ | ------------------------------------------------------------- |
-| `PUBLIC_API_BASE_URL`       | Public | Same-origin browser base, `https://pool.glyphq.org`           |
-| `API_ORIGIN`                | Server | Private pool API origin behind the `/api/*` proxy              |
-| `PUBLIC_TURNSTILE_SITE_KEY` | Public | Turnstile widget site key                                     |
-| `ORIGIN`                    | Server | Adapter-node origin for redirects/CSRF                        |
-| `PORT`, `HOST`              | Server | Adapter-node listen address (defaults 3000 / 0.0.0.0)         |
+| Variable                    | Scope  | Purpose                                               |
+| --------------------------- | ------ | ----------------------------------------------------- |
+| `PUBLIC_API_BASE_URL`       | Public | Same-origin browser base, `https://pool.glyphq.org`   |
+| `API_ORIGIN`                | Server | Private pool API origin behind the `/api/*` proxy     |
+| `PUBLIC_TURNSTILE_SITE_KEY` | Public | Turnstile widget site key                             |
+| `ORIGIN`                    | Server | Adapter-node origin for redirects/CSRF                |
+| `PORT`, `HOST`              | Server | Adapter-node listen address (defaults 3000 / 0.0.0.0) |
 
 `PUBLIC_` values are compiled into the client bundle. Never put a secret behind that prefix.

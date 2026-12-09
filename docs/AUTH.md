@@ -34,7 +34,11 @@ betterAuth({
     bearer(),
     admin(),
     // Browser sign-up only; TUI sign-in must not require a browser challenge.
-    captcha({ provider: 'cloudflare-turnstile', endpoints: ['/sign-up/email'], secretKey: TURNSTILE_SECRET_KEY }),
+    captcha({
+      provider: 'cloudflare-turnstile',
+      endpoints: ['/sign-up/email'],
+      secretKey: TURNSTILE_SECRET_KEY,
+    }),
   ],
 });
 ```

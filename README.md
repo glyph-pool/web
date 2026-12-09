@@ -75,15 +75,15 @@ commitlint.
 
 Copy `.env.example` to `.env` for local development.
 
-| Variable                    | Required   | Scope  | Purpose                                                  |
-| --------------------------- | ---------- | ------ | -------------------------------------------------------- |
-| `PUBLIC_API_BASE_URL`       | Yes        | Public | Same-origin browser base, `https://pool.glyphq.org`      |
-| `API_ORIGIN`                | Yes        | Server | Private pool API origin for the `/api/*` proxy             |
-| `PUBLIC_TURNSTILE_SITE_KEY` | Auth pages | Public | Cloudflare Turnstile site key                            |
-| `ORIGIN`                    | Production | Server | adapter-node public origin                               |
-| `PORT`                      | No         | Server | Listen port, default `3000`                              |
-| `HOST`                      | No         | Server | Listen host, default `0.0.0.0`                           |
-| `ADAPTER`                   | No         | Build  | `node` selects the Docker adapter; default is Workers    |
+| Variable                    | Required   | Scope  | Purpose                                               |
+| --------------------------- | ---------- | ------ | ----------------------------------------------------- |
+| `PUBLIC_API_BASE_URL`       | Yes        | Public | Same-origin browser base, `https://pool.glyphq.org`   |
+| `API_ORIGIN`                | Yes        | Server | Private pool API origin for the `/api/*` proxy        |
+| `PUBLIC_TURNSTILE_SITE_KEY` | Auth pages | Public | Cloudflare Turnstile site key                         |
+| `ORIGIN`                    | Production | Server | adapter-node public origin                            |
+| `PORT`                      | No         | Server | Listen port, default `3000`                           |
+| `HOST`                      | No         | Server | Listen host, default `0.0.0.0`                        |
+| `ADAPTER`                   | No         | Build  | `node` selects the Docker adapter; default is Workers |
 
 `PUBLIC_*` values are compiled into the client bundle. Never put a secret behind that prefix.
 
