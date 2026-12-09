@@ -1,0 +1,19 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    permissions:
+      contents: read
+    uses: glyph-pool/.github/.github/workflows/ci-bun.yml@main
+    with:
+      working-directory: web
+      run-test: true
+      run-build: true
