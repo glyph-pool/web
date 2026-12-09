@@ -15,8 +15,7 @@ import type {
 import { isValidRigId, validateRigName } from '$lib/features/miner/validation';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ fetch, request, url, setHeaders }) => {
-  setHeaders({ 'cache-control': 'private, no-store' });
+export const load: PageServerLoad = async ({ fetch, request, url }) => {
   const result = await fetchRigs(fetch, request);
 
   if (!result.ok && result.failure.status === 401) {

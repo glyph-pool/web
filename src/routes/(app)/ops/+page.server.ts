@@ -4,9 +4,8 @@ import { parseAdminOverview } from '$lib/features/ops/overview.js';
 import { apiOrigin } from '$lib/server/api-proxy';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ fetch, request, url, setHeaders }) => {
+export const load: PageServerLoad = async ({ fetch, request, url }) => {
   const cookie = request.headers.get('cookie') ?? '';
-  setHeaders({ 'cache-control': 'private, no-store' });
 
   let origin: string;
   try {

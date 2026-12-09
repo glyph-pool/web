@@ -2,8 +2,7 @@ import { redirect } from '@sveltejs/kit';
 import { fetchOverview, fetchRigs } from '$lib/features/miner/api.server';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ fetch, request, url, setHeaders }) => {
-  setHeaders({ 'cache-control': 'private, no-store' });
+export const load: PageServerLoad = async ({ fetch, request, url }) => {
 
   const [overview, rigs] = await Promise.all([
     fetchOverview(fetch, request),
