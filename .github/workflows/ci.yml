@@ -14,6 +14,6 @@ jobs:
       contents: read
     uses: glyph-pool/.github/.github/workflows/ci-bun.yml@main
     with:
-      working-directory: web
+      working-directory: .
       run-test: true
       run-build: true
