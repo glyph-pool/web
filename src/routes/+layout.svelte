@@ -7,7 +7,7 @@ let { children } = $props();
 
 <a
 	href="#main"
-	class="sr-only rounded-none border border-line bg-ink-900 px-4 py-2 font-mono text-xs text-bone-50 focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50"
+	class="sr-only border border-ink bg-paper px-4 py-2 text-sm text-ink focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50"
 >
 	Skip to content
 </a>

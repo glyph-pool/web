@@ -51,22 +51,18 @@ async function onSubmit(event: SubmitEvent): Promise<void> {
 </script>
 
 <svelte:head>
-	<title>Sign in — Glyph Pool</title>
+	<title>Sign in: Glyph Pool</title>
 	<meta name="description" content="Sign in to Glyph Pool with your username and password." />
 </svelte:head>
 
-<div class="w-full max-w-md">
-	<div class="flex items-center gap-3">
-		<span class="h-px w-8 bg-line-strong" aria-hidden="true"></span>
-		<p class="eyebrow">Account</p>
-	</div>
-	<h1 class="mt-6 font-display text-3xl leading-tight tracking-[-0.03em] text-bone-50">Sign in</h1>
-	<p class="mt-3 text-sm leading-relaxed text-bone-300">
-		Use the username and password for your Glyph Pool account.
+<div class="auth-card">
+	<h1 class="text-[2rem] font-medium tracking-[-0.04em] text-ink">Sign in</h1>
+	<p class="mt-3 text-[15px] leading-relaxed text-muted-foreground">
+		Use the username and password for your pool account.
 	</p>
 
 	<form
-		class="corner-frame mt-8 flex flex-col gap-6 bg-ink-900/40 p-6 sm:p-8"
+		class="mt-8 flex flex-col gap-5 rounded-lg border border-border bg-card p-6 sm:p-8"
 		onsubmit={onSubmit}
 		novalidate
 	>
@@ -109,14 +105,15 @@ async function onSubmit(event: SubmitEvent): Promise<void> {
 			{pending ? 'Signing in…' : 'Sign in'}
 		</Button>
 
-		<p class="text-center text-xs leading-relaxed text-bone-500">
+		<p class="text-center text-[13px] leading-relaxed text-muted-foreground">
 			No account yet?
-			<a
-				href="/register"
-				class="text-bone-100 underline decoration-line-strong underline-offset-4 hover:text-bone-50"
-			>
+			<a href="/register" class="font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">
 				Create one
 			</a>
 		</p>
 	</form>
+
+	<p class="mt-6 text-[13px] leading-relaxed text-faint">
+		The web account is separate from the miner. The miner connects with a Rig ID only.
+	</p>
 </div>

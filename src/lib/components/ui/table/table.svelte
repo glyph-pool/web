@@ -11,7 +11,7 @@ let {
 </script>
 
 <div data-slot="table-container" class="relative w-full overflow-x-auto">
-	<table bind:this={ref} data-slot="table" class={cn("w-full caption-bottom text-sm [&_tr]:border-line", className)} {...restProps}>
+	<table bind:this={ref} data-slot="table" class={cn("w-full caption-bottom text-sm [&_tr]:border-border", className)} {...restProps}>
 		{@render children?.()}
 	</table>
 </div>

@@ -21,7 +21,7 @@ function isActive(href: string): boolean {
 }
 </script>
 
-<nav aria-label="Pool navigation" class={cn('flex flex-col gap-1', className)}>
+<nav aria-label="Pool navigation" class={cn('flex flex-col gap-0.5', className)}>
 	{#each items as item (item.href)}
 		{@const Icon = item.icon}
 		{@const active = isActive(item.href)}
@@ -30,17 +30,20 @@ function isActive(href: string): boolean {
 			onclick={onNavigate}
 			aria-current={active ? 'page' : undefined}
 			class={cn(
-				'group flex min-h-11 items-center gap-3 border px-3 py-2 font-mono text-[11px] tracking-[0.12em] uppercase transition-colors duration-150',
+				'group relative flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors duration-150',
 				active
-					? 'border-line bg-ink-800 text-bone-50'
-					: 'border-transparent text-bone-500 hover:border-line hover:text-bone-100',
+					? 'bg-secondary font-medium text-ink'
+					: 'text-muted-foreground hover:bg-secondary/60 hover:text-ink',
 			)}
 		>
-			<Icon size={16} class={active ? 'text-bone-50' : 'text-bone-500 group-hover:text-bone-300'} />
-			<span class="truncate">{item.label}</span>
 			{#if active}
-				<span class="ml-auto size-1 shrink-0 bg-bone-50" aria-hidden="true"></span>
+				<span
+					class="absolute top-1/2 left-0 h-5 w-0.5 -translate-y-1/2 rounded-full bg-primary"
+					aria-hidden="true"
+				></span>
 			{/if}
+			<Icon size={17} class={active ? 'text-ink' : 'text-faint group-hover:text-ink-soft'} />
+			<span class="truncate">{item.label}</span>
 		</a>
 	{/each}
 </nav>

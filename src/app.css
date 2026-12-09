@@ -1,30 +1,35 @@
 @import "tailwindcss";
-@import "@fontsource-variable/space-grotesk";
-@import "@fontsource-variable/geist";
+@import "@fontsource-variable/instrument-sans";
+@import "@fontsource/instrument-serif/400.css";
+@import "@fontsource/instrument-serif/400-italic.css";
 @import "@fontsource-variable/geist-mono";
 @import "tw-animate-css";
 @import "shadcn-svelte/tailwind.css";
 
 /*
- * Glyph Pool design tokens. The ink/bone scale is the source of truth; the
- * shadcn-svelte variables below are aliases so generated primitives inherit
- * the brand instead of a default palette.
+ * Glyph Pool design tokens.
+ *
+ * One warm paper ground, one ink, one cobalt accent. The palette is the source
+ * of truth; the shadcn variables below alias it so primitives inherit the brand
+ * instead of a default palette.
  */
 @theme {
-  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Space Grotesk Variable", "Geist Variable", ui-sans-serif, sans-serif;
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Instrument Serif", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-display: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, "SFMono-Regular", monospace;
 
-  --color-ink-950: #08080a;
-  --color-ink-900: #0d0d10;
-  --color-ink-800: #141418;
-  --color-ink-700: #1d1d22;
-  --color-bone-50: #f4f3ef;
-  --color-bone-100: #e8e6e0;
-  --color-bone-300: #b9b6ae;
-  --color-bone-500: #84817a;
-  --color-line: #26262c;
-  --color-line-strong: #3a3a42;
+  --color-paper: #f2efe8;
+  --color-paper-raised: #faf8f3;
+  --color-paper-sunk: #eae6dc;
+  --color-ink: #0b0c0d;
+  --color-ink-soft: #33312c;
+  --color-faint: #797267;
+  --color-line: #d8d2c6;
+  --color-line-strong: #bdb6a8;
+  --color-cobalt: #2547ff;
+  --color-cobalt-deep: #1f3be0;
+  --color-danger: #b42318;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -41,9 +46,12 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-surface: var(--surface);
+  --color-surface-foreground: var(--surface-foreground);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -58,159 +66,194 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-xl: calc(var(--radius) * 1.5);
+  --radius-2xl: calc(var(--radius) * 2);
+  --radius-3xl: calc(var(--radius) * 2.5);
+  --radius-4xl: calc(var(--radius) * 3);
+
+  --ease-out-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-ui: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-:root,
-.dark {
-  --background: var(--color-ink-950);
-  --foreground: var(--color-bone-100);
-  --card: var(--color-ink-900);
-  --card-foreground: var(--color-bone-100);
-  --popover: var(--color-ink-900);
-  --popover-foreground: var(--color-bone-100);
-  --primary: var(--color-bone-50);
-  --primary-foreground: var(--color-ink-950);
-  --secondary: var(--color-ink-800);
-  --secondary-foreground: var(--color-bone-100);
-  --muted: var(--color-ink-800);
-  --muted-foreground: var(--color-bone-500);
-  --accent: var(--color-ink-700);
-  --accent-foreground: var(--color-bone-50);
-  --destructive: var(--color-bone-50);
-  --border: var(--color-line);
-  --input: var(--color-line-strong);
-  --ring: var(--color-bone-300);
+:root {
+  --background: #f2efe8;
+  --foreground: #0b0c0d;
+  --card: #faf8f3;
+  --card-foreground: #0b0c0d;
+  --popover: #faf8f3;
+  --popover-foreground: #0b0c0d;
+  --primary: #2547ff;
+  --primary-foreground: #ffffff;
+  --secondary: #eae6dc;
+  --secondary-foreground: #0b0c0d;
+  --muted: #eae6dc;
+  --muted-foreground: #6b6459;
+  --accent: #e8e4da;
+  --accent-foreground: #0b0c0d;
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+  --border: #d8d2c6;
+  --input: #bdb6a8;
+  --ring: #2547ff;
+  --surface: #faf8f3;
+  --surface-foreground: #0b0c0d;
 
-  --chart-1: var(--color-bone-50);
-  --chart-2: var(--color-bone-300);
-  --chart-3: var(--color-bone-500);
-  --chart-4: var(--color-line-strong);
-  --chart-5: var(--color-ink-700);
+  --chart-1: #0b0c0d;
+  --chart-2: #2547ff;
+  --chart-3: #6b6459;
+  --chart-4: #bdb6a8;
+  --chart-5: #e0dbd0;
 
-  --sidebar: var(--color-ink-900);
-  --sidebar-foreground: var(--color-bone-100);
-  --sidebar-primary: var(--color-bone-50);
-  --sidebar-primary-foreground: var(--color-ink-950);
-  --sidebar-accent: var(--color-ink-800);
-  --sidebar-accent-foreground: var(--color-bone-50);
-  --sidebar-border: var(--color-line);
-  --sidebar-ring: var(--color-bone-300);
+  --sidebar: #f2efe8;
+  --sidebar-foreground: #0b0c0d;
+  --sidebar-primary: #2547ff;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eae6dc;
+  --sidebar-accent-foreground: #0b0c0d;
+  --sidebar-border: #d8d2c6;
+  --sidebar-ring: #2547ff;
 
-  /* Square corners are part of the frame language. */
-  --radius: 0rem;
+  --radius: 0.25rem;
+
+  --page-gutter: clamp(1.25rem, 4vw, 4rem);
+  --page-width: 76rem;
+  --nav-height: 4.5rem;
 }
-
-@custom-variant dark (&:is(.dark *));
 
 @layer base {
   html {
-    background-color: var(--color-ink-950);
-    color-scheme: dark;
-    @apply font-sans;
+    background-color: var(--background);
+    color-scheme: light;
+    scroll-behavior: auto;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
+    background-color: var(--background);
+    color: var(--foreground);
     font-family: var(--font-sans);
+    font-optical-sizing: auto;
     font-feature-settings: "ss01", "cv01";
     text-rendering: optimizeLegibility;
-    @apply bg-background text-foreground;
+    -webkit-font-smoothing: antialiased;
+    @apply antialiased;
   }
 
   ::selection {
-    background-color: var(--color-bone-50);
-    color: var(--color-ink-950);
+    background-color: var(--primary);
+    color: #ffffff;
   }
 
   :focus-visible {
-    outline: 1px solid var(--color-bone-50);
+    outline: 2px solid var(--primary);
     outline-offset: 3px;
   }
 
   * {
     @apply border-border;
   }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  img,
+  svg,
+  canvas {
+    display: block;
+  }
 }
 
-/* Corner-only frame used across the brand system. */
-@utility corner-frame {
-  --frame-color: var(--color-line-strong);
-  --frame-length: 0.875rem;
-
-  background-image:
-    linear-gradient(var(--frame-color), var(--frame-color)),
-    linear-gradient(var(--frame-color), var(--frame-color)),
-    linear-gradient(var(--frame-color), var(--frame-color)),
-    linear-gradient(var(--frame-color), var(--frame-color)),
-    linear-gradient(var(--frame-color), var(--frame-color)),
-    linear-gradient(var(--frame-color), var(--frame-color)),
-    linear-gradient(var(--frame-color), var(--frame-color)),
-    linear-gradient(var(--frame-color), var(--frame-color));
-  background-position:
-    top left,
-    top left,
-    top right,
-    top right,
-    bottom left,
-    bottom left,
-    bottom right,
-    bottom right;
-  background-size:
-    var(--frame-length) 1px,
-    1px var(--frame-length),
-    var(--frame-length) 1px,
-    1px var(--frame-length),
-    var(--frame-length) 1px,
-    1px var(--frame-length),
-    var(--frame-length) 1px,
-    1px var(--frame-length);
-  background-repeat: no-repeat;
+@utility wrap {
+  width: min(100% - (2 * var(--page-gutter)), var(--page-width));
+  margin-inline: auto;
 }
 
 @utility hairline {
-  border: 1px solid var(--color-line);
+  border: 1px solid var(--border);
 }
 
-@utility eyebrow {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
+@utility hairline-t {
+  border-top: 1px solid var(--border);
+}
+
+@utility display {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+}
+
+@utility serif-accent {
+  font-family: var(--font-serif);
+  font-style: italic;
   font-weight: 400;
-  letter-spacing: 0.18em;
-  line-height: 1.4;
-  text-transform: uppercase;
-  color: var(--color-bone-500);
+  letter-spacing: -0.02em;
 }
 
-/* Pixel-game geometry: grid fields, hard offset frames, stepped rules. */
-@utility pixel-grid {
-  --pixel-grid-size: 1.5rem;
-
-  background-image:
-    linear-gradient(to right, var(--color-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--color-line) 1px, transparent 1px);
-  background-size: var(--pixel-grid-size) var(--pixel-grid-size);
+@utility text-measure {
+  max-width: 36rem;
 }
 
-@utility pixel-frame {
-  border: 1px solid var(--color-line-strong);
-  box-shadow:
-    3px 3px 0 0 var(--color-ink-800),
-    4px 4px 0 0 var(--color-line);
+@utility link-underline {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  background-size: 100% 1px;
+  padding-bottom: 0.08em;
+  transition: background-size 180ms var(--ease-ui);
+
+  &:hover {
+    background-size: 0 1px;
+    background-position: 100% 100%;
+  }
 }
 
-@utility pixel-rule {
-  height: 2px;
-  background-image: repeating-linear-gradient(
-    to right,
-    var(--color-line-strong) 0 4px,
-    transparent 4px 8px
-  );
+@utility link-quiet {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: -2px;
+    height: 1px;
+    background-color: currentColor;
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 200ms var(--ease-ui);
+  }
+
+  &:hover::after,
+  &:focus-visible::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+}
+
+/* One editorial scroll moment. GSAP sets the progress; content is visible without it. */
+@utility editorial-image {
+  overflow: clip;
+
+  & img {
+    transform: scale(1.08);
+    transform-origin: center;
+    transition: transform 1.2s var(--ease-out-editorial);
+  }
+
+  &.is-revealed img {
+    transform: scale(1);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -222,4 +265,33 @@
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* The hero splits its headline into word masks on mount; without JS it is plain text. */
+.hero-word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+}
+
+.hero-word-inner {
+  display: inline-block;
+  will-change: transform;
+}
+
+@keyframes auth-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.auth-card {
+  animation: auth-card-in 480ms var(--ease-out-editorial) both;
 }

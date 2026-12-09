@@ -88,7 +88,7 @@ $effect(() => {
       if (disposed || !element.isConnected) return;
       localWidgetId = turnstile.render(element, {
         sitekey: siteKey,
-        theme: 'dark',
+        theme: 'light',
         callback: (token) => onToken(token),
         'expired-callback': () => onExpire?.(),
         'error-callback': () => onError?.('Verification failed. Try again.'),

@@ -106,25 +106,18 @@ async function onSubmit(event: SubmitEvent): Promise<void> {
 </script>
 
 <svelte:head>
-	<title>Create an account — Glyph Pool</title>
+	<title>Create an account: Glyph Pool</title>
 	<meta name="description" content="Create a Glyph Pool account with a username and password." />
 </svelte:head>
 
-<div class="w-full max-w-md">
-	<div class="flex items-center gap-3">
-		<span class="h-px w-8 bg-line-strong" aria-hidden="true"></span>
-		<p class="eyebrow">Account</p>
-	</div>
-	<h1 class="mt-6 font-display text-3xl leading-tight tracking-[-0.03em] text-bone-50">
-		Create a pool account
-	</h1>
-	<p class="mt-3 text-sm leading-relaxed text-bone-300">
-		Pick a username and password. Accounts are username-first: no email address is required, and
-		no mail is sent.
+<div class="auth-card">
+	<h1 class="text-[2rem] font-medium tracking-[-0.04em] text-ink">Create a pool account</h1>
+	<p class="mt-3 text-[15px] leading-relaxed text-muted-foreground">
+		Pick a username and password. No email address is required, and no mail is sent.
 	</p>
 
 	<form
-		class="corner-frame mt-8 flex flex-col gap-6 bg-ink-900/40 p-6 sm:p-8"
+		class="mt-8 flex flex-col gap-5 rounded-lg border border-border bg-card p-6 sm:p-8"
 		onsubmit={onSubmit}
 		novalidate
 	>
@@ -143,8 +136,8 @@ async function onSubmit(event: SubmitEvent): Promise<void> {
 				maxlength={24}
 				placeholder="miner_name"
 			/>
-			<span class="font-mono text-[10px] tracking-[0.06em] text-bone-500">
-				Letters, numbers, and underscores. 3–24 characters.
+			<span class="text-[12px] leading-relaxed text-faint">
+				Letters, numbers, and underscores. 3 to 24 characters.
 			</span>
 		</div>
 
@@ -180,7 +173,7 @@ async function onSubmit(event: SubmitEvent): Promise<void> {
 
 		{#if turnstileSiteKey}
 			<div class="flex flex-col gap-2">
-				<span class="eyebrow">Verification</span>
+				<span class="text-[13px] font-medium text-ink-soft">Verification</span>
 				<Turnstile
 					bind:this={turnstileWidget}
 					siteKey={turnstileSiteKey}
@@ -202,21 +195,18 @@ async function onSubmit(event: SubmitEvent): Promise<void> {
 			{pending ? 'Creating account…' : 'Create account'}
 		</Button>
 
-		<p class="text-center text-xs leading-relaxed text-bone-500">
+		<p class="text-center text-[13px] leading-relaxed text-muted-foreground">
 			Already have an account?
-			<a
-				href="/login"
-				class="text-bone-100 underline decoration-line-strong underline-offset-4 hover:text-bone-50"
-			>
+			<a href="/login" class="font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">
 				Sign in
 			</a>
 		</p>
 	</form>
 
-	<p class="mt-6 font-mono text-[10px] leading-relaxed tracking-[0.06em] text-bone-500">
-		The account's required email field is derived as
-		<span class="text-bone-300">&lt;username&gt;@id.glyph-pool.invalid</span>. The
-		<span class="text-bone-300">.invalid</span> domain never receives mail; password recovery is an
+	<p class="mt-6 text-[13px] leading-relaxed text-faint">
+		The account’s required email field is derived as
+		<span class="text-ink-soft">&lt;username&gt;@id.glyph-pool.invalid</span>. The
+		<span class="text-ink-soft">.invalid</span> domain never receives mail. Password recovery is an
 		administrative action.
 	</p>
 </div>

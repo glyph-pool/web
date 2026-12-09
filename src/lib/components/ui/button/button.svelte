@@ -4,29 +4,28 @@ import { tv, type VariantProps } from 'tailwind-variants';
 import { cn, type WithElementRef } from '$lib/utils.js';
 
 export const buttonVariants = tv({
-  base: "focus-visible:outline-1 focus-visible:outline-offset-3 focus-visible:outline-bone-50 aria-invalid:border-bone-50 rounded-none border border-transparent bg-clip-padding font-mono text-[11px] font-medium tracking-[0.16em] uppercase [&_svg:not([class*='size-'])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-colors duration-150 outline-none select-none disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  base: "focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ring aria-invalid:border-destructive rounded-md border border-transparent bg-clip-padding font-sans text-sm font-medium [&_svg:not([class*='size-'])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-[background-color,border-color,color,transform] duration-150 ease-out outline-none select-none active:translate-y-px active:scale-[0.99] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   variants: {
     variant: {
-      default: 'border-bone-50 bg-bone-50 text-ink-950 hover:border-bone-100 hover:bg-bone-100',
+      default:
+        'border-primary bg-primary text-primary-foreground hover:border-cobalt-deep hover:bg-cobalt-deep',
       outline:
-        'border-line-strong bg-transparent text-bone-100 hover:border-bone-500 hover:text-bone-50 aria-expanded:border-bone-500',
-      secondary: 'border-line bg-ink-800 text-bone-100 hover:border-line-strong hover:bg-ink-700',
+        'border-line-strong bg-transparent text-ink hover:border-ink hover:bg-secondary/50 aria-expanded:border-ink',
+      secondary: 'border-transparent bg-secondary text-ink hover:bg-paper-sunk',
       ghost:
-        'border-transparent text-bone-300 hover:bg-ink-800 hover:text-bone-50 aria-expanded:bg-ink-800 aria-expanded:text-bone-50',
-      destructive:
-        'border-line-strong bg-ink-900 text-bone-50 hover:border-bone-50 hover:bg-ink-800',
-      link: 'border-transparent text-bone-100 underline decoration-line-strong underline-offset-4 hover:text-bone-50 hover:decoration-bone-500',
+        'border-transparent text-muted-foreground hover:bg-secondary hover:text-ink aria-expanded:bg-secondary aria-expanded:text-ink',
+      destructive: 'border-destructive bg-destructive text-destructive-foreground hover:bg-danger',
+      link: 'border-transparent text-primary underline decoration-primary/30 underline-offset-4 hover:text-cobalt-deep hover:decoration-cobalt-deep',
     },
     size: {
-      default:
-        'h-11 gap-2 px-4 sm:h-10 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3',
-      xs: "h-8 gap-1 px-2 text-[10px] has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
-      sm: "h-9 gap-1.5 px-3 text-[10px] has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 [&_svg:not([class*='size-'])]:size-3.5",
-      lg: 'h-12 gap-2 px-6 has-data-[icon=inline-end]:pr-5 has-data-[icon=inline-start]:pl-5',
-      icon: 'size-11 sm:size-10',
+      default: 'h-11 gap-2 px-5 has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4',
+      xs: "h-8 gap-1 rounded-sm px-2.5 text-xs has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 [&_svg:not([class*='size-'])]:size-3",
+      sm: "h-9 gap-1.5 px-3.5 text-[13px] has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3 [&_svg:not([class*='size-'])]:size-3.5",
+      lg: 'h-12 gap-2 px-6 text-[15px] has-data-[icon=inline-end]:pr-5 has-data-[icon=inline-start]:pl-5',
+      icon: 'size-11',
       'icon-xs': "size-8 [&_svg:not([class*='size-'])]:size-3",
       'icon-sm': 'size-9',
-      'icon-lg': 'size-11',
+      'icon-lg': 'size-12',
     },
   },
   defaultVariants: {

@@ -12,6 +12,6 @@ let {
 <div
 	bind:this={ref}
 	data-slot="skeleton"
-	class={cn("bg-ink-700 block h-3 w-full", className)}
+	class={cn("block h-3 w-full rounded-sm bg-secondary", className)}
 	{...restProps}
 ></div>

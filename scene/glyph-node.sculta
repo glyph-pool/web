@@ -1,0 +1,102 @@
+units("mm")
+
+# ---------------------------------------------------------------------------
+# Glyph Node — an original machined sculpture for the Glyph Pool hero.
+# Sculta-Pipe, Z-up. Rebuild:
+#   bunx sculta-3d eval --strict --critique --scene \
+#     --out static/models/glyph-node.glb --render scene/glyph-node.png \
+#     --view iso --size 1600 scene/glyph-node.sculta
+# ---------------------------------------------------------------------------
+
+# Three through-slots open the face into a machined tri-spoke.
+
+# Central hexagonal plate: machined faces, keyhole void, counterbores.
+core = cyl(78, 46, segs=6)
+  | bevel(vertical, 2.8, segs=3)
+  | bevel(top_rim, 3.8, segs=3)
+  | bevel(bottom_rim, 3.8, segs=3)
+  | cut(cyl(30, 120))
+  | cut(box(17, 34, 120), at=(0, 43, 0))
+  | cut(box(11, 26, 120), at=(0, -42, 0))
+  | cut(cyl(40, 12), at=(0, 0, 24))
+  | cut(cyl(40, 12), at=(0, 0, -24))
+  | cut(cyl(2.4, 120), at=[(61*cos(pi*i/3), 61*sin(pi*i/3), 0) for i in range(6)])
+  | cut(cyl(4.0, 7), at=[(61*cos(pi*i/3), 61*sin(pi*i/3), 21.5) for i in range(6)])
+  | cut(cyl(4.0, 7), at=[(61*cos(pi*i/3), 61*sin(pi*i/3), -21.5) for i in range(6)])
+  | cut(torus(52, 1.25), at=(0, 0, 21.4))
+  | cut(torus(52, 1.25), at=(0, 0, -21.4))
+  | cut(torus(66, 1.5), at=(0, 0, 22.2))
+  | cut(torus(66, 1.5), at=(0, 0, -22.2))
+  | cut(box(1.1, 24, 2.2) | rot(0, 0, 30) | move(50*cos(pi/3), 50*sin(pi/3), 22.4))
+  | cut(box(1.1, 24, 2.2) | rot(0, 0, 150) | move(50*cos(5*pi/3), 50*sin(5*pi/3), 22.4))
+  | cut(box(1.1, 24, 2.2) | rot(0, 0, 270) | move(50*cos(7*pi/6), 50*sin(7*pi/6), 22.4))
+  | cut(box(14, 31, 120) | rot(0, 0, -60) | move(50*cos(pi/6), 50*sin(pi/6), 0))
+  | cut(box(14, 31, 120) | rot(0, 0, 60) | move(50*cos(5*pi/6), 50*sin(5*pi/6), 0))
+  | cut(box(14, 31, 120) | rot(0, 0, 180) | move(50*cos(3*pi/2), 50*sin(3*pi/2), 0))
+  | mat("titanium", color=(0.72, 0.70, 0.65), metallic=0.66, roughness=0.38)
+
+# A cobalt liner sits just inside the bore, 0.8 mm off the machined wall.
+liner = pipe(29.9, 28.4, 46)
+  | mat("graphite", color=(0.15, 0.15, 0.15), metallic=0.6, roughness=0.36)
+
+# The hub: a stepped axle through the void, two turned grooves on its barrel.
+hub = cyl(26.6, 58)
+  | cut(pipe(27.6, 25.6, 1.6), at=(0, 0, 13.5))
+  | cut(pipe(27.6, 25.6, 1.6), at=(0, 0, -13.5))
+  | add(cyl(18.5, 8), at=(0, 0, 32.4))
+  | add(cyl(16.0, 6), at=(0, 0, -31.4))
+  | cut(cyl(5.6, 120))
+  | mat("alloy", color=(0.64, 0.66, 0.68), metallic=0.9, roughness=0.28)
+
+# Hex face cap over the hub's front end, with a cobalt pin.
+cap = cyl(13.5, 3.2, segs=6)
+  | bevel(top_rim, 0.7, segs=1)
+  | move(0, 0, 36.8)
+  | mat("alloy", color=(0.72, 0.71, 0.67), metallic=0.8, roughness=0.27)
+pin = cyl(3.0, 1.2) | move(0, 0, 39.1)
+  | mat("cobalt", color=(0.055, 0.16, 0.72), metallic=0.8, roughness=0.24)
+
+# Cobalt inlay rings recessed into the face counterbores.
+inlay_front = pipe(38.4, 37.3, 1.2) | move(0, 0, 19.2)
+  | mat("cobalt", color=(0.055, 0.16, 0.72), metallic=0.86, roughness=0.2)
+
+# One cobalt index collar at 120 degrees; the other bolts stay bare.
+washer = pipe(4.35, 3.55, 2.2) | move(61*cos(2*pi/3), 61*sin(2*pi/3), 24.1)
+  | mat("cobalt", color=(0.055, 0.16, 0.72), metallic=0.86, roughness=0.26)
+
+# Outer graphite hoop, 24 degrees off the plate, with turned grooves.
+halo = pipe(131, 118, 9)
+  | bevel(outer_rim, 1.4, segs=2)
+  | cut(pipe(132.4, 128.2, 2.2))
+  | cut(cyl(2.0, 20), at=[(124.5*cos(0.3 + 1.3*i), 124.5*sin(0.3 + 1.3*i), 0) for i in range(5)])
+  | mat("alloy", color=(0.70, 0.69, 0.65), metallic=0.72, roughness=0.3)
+  | rot(24, 0, 0)
+
+# Cobalt pinstripe seated inside the halo's turned groove.
+halo_inlay = pipe(130.5, 129.1, 1.4)
+  | rot(24, 0, 0)
+  | mat("cobalt", color=(0.055, 0.16, 0.72), metallic=0.72, roughness=0.2)
+
+# First inner titanium orbit, nearly edge-on to the camera.
+orbit_a = pipe(92, 83.5, 7)
+  | bevel(outer_rim, 1.1, segs=2)
+  | cut(pipe(93.2, 90.4, 1.6))
+  | cut(cyl(1.5, 20), at=[(87.75*cos(0.2 + 1.29*i), 87.75*sin(0.2 + 1.29*i), 0) for i in range(5)])
+  | mat("titanium", color=(0.66, 0.65, 0.61), metallic=0.7, roughness=0.34)
+  | rot(90, 0, 18)
+
+# Second orbit, a darker band crossing the first.
+orbit_b = pipe(112, 104, 6)
+  | bevel(outer_rim, 1.0, segs=2)
+  | cut(pipe(113, 110.4, 1.4))
+  | cut(cyl(1.5, 20), at=[(108*cos(0.55 + 1.3*i), 108*sin(0.55 + 1.3*i), 0) for i in range(5)])
+  | mat("graphite", color=(0.10, 0.105, 0.115), metallic=0.82, roughness=0.27)
+  | rot(90, 0, -38)
+
+# A wide, nearly edge-on orbit: a thin line that uses the hero's width.
+outer = pipe(240, 234, 4)
+  | bevel(outer_rim, 0.6, segs=2)
+  | cut(pipe(241, 238.8, 1.1))
+  | cut(cyl(1.2, 20), at=[(236.5*cos(0.4 + 1.3*i), 236.5*sin(0.4 + 1.3*i), 0) for i in range(5)])
+  | mat("alloy", color=(0.70, 0.69, 0.65), metallic=0.72, roughness=0.26)
+  | rot(72, 0, 0)

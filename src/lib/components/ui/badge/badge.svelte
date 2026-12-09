@@ -2,16 +2,16 @@
 import { tv, type VariantProps } from 'tailwind-variants';
 
 export const badgeVariants = tv({
-  base: 'h-5 gap-1 rounded-none border px-1.5 py-0 font-mono text-[10px] tracking-[0.14em] uppercase font-normal transition-colors duration-150 has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 [&>svg]:size-3! group/badge inline-flex w-fit shrink-0 items-center justify-center overflow-hidden whitespace-nowrap focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-bone-50 aria-invalid:border-bone-50 [&>svg]:pointer-events-none',
+  base: 'group/badge inline-flex h-6 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-sm border px-2 py-0 text-[11px] font-medium tracking-[0.01em] transition-colors duration-150 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-invalid:border-destructive [&>svg]:size-3! [&>svg]:pointer-events-none',
   variants: {
     variant: {
-      default: 'border-bone-50 bg-bone-50 text-ink-950 [a]:hover:bg-bone-100',
-      secondary:
-        'border-line bg-ink-800 text-bone-300 [a]:hover:border-line-strong [a]:hover:text-bone-100',
-      destructive: 'border-line-strong bg-ink-900 text-bone-50 [a]:hover:border-bone-500',
-      outline: 'border-line text-bone-300 [a]:hover:border-line-strong [a]:hover:text-bone-100',
-      ghost: 'border-transparent text-bone-500 [a]:hover:text-bone-100',
-      link: 'border-transparent text-bone-100 underline underline-offset-4 hover:text-bone-50',
+      default: 'border-ink bg-ink text-paper [a]:hover:bg-ink-soft',
+      secondary: 'border-transparent bg-secondary text-ink-soft [a]:hover:bg-paper-sunk',
+      destructive:
+        'border-destructive/30 bg-destructive/10 text-destructive [a]:hover:border-destructive',
+      outline: 'border-line-strong text-muted-foreground [a]:hover:border-ink [a]:hover:text-ink',
+      ghost: 'border-transparent text-faint [a]:hover:text-ink',
+      link: 'border-transparent text-primary underline underline-offset-4 hover:text-cobalt-deep',
     },
   },
   defaultVariants: {

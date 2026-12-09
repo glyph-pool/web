@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Glyph Node — scene preview</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: transparent;
+      }
+      body {
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+      }
+      #stage {
+        position: relative;
+        width: 880px;
+        height: 440px;
+      }
+      #stage canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      #status {
+        position: fixed;
+        left: 12px;
+        bottom: 10px;
+        font: 11px/1.4 ui-monospace, monospace;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #6f6c66;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage"><canvas id="scene"></canvas></div>
+    <p id="status">loading</p>
+    <script type="module">
+      const params = new URLSearchParams(location.search);
+      const paper = params.get('ground') !== 'ink';
+      const capture = params.get('capture') === '1';
+      const width = Number(params.get('w') ?? 880);
+      const height = Number(params.get('h') ?? 440);
+      const stage = document.getElementById('stage');
+      const canvas = document.getElementById('scene');
+      const status = document.getElementById('status');
+
+      stage.style.width = `${width}px`;
+      stage.style.height = `${height}px`;
+      document.body.style.background = params.get('paper') === '1'
+        ? paper ? '#F2EFE8' : '#08080A'
+        : 'transparent';
+
+      try {
+        const { createGlyphScene } = await import('/src/lib/three/glyph-scene.ts');
+        await createGlyphScene({
+          host: stage,
+          canvas,
+          modelUrl: '/models/glyph-node.glb',
+          capture,
+          mobile: width < 720,
+          ground: paper ? 1 : 0,
+        });
+        stage.dataset.ready = 'true';
+        document.body.dataset.ready = 'true';
+        status.textContent = `ready · ${width}×${height} · ${paper ? 'paper' : 'ink'}`;
+      } catch (error) {
+        status.textContent = `failed · ${error?.message ?? error}`;
+        document.body.dataset.failed = 'true';
+        throw error;
+      }
+    </script>
+  </body>
+</html>

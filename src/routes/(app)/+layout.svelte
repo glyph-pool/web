@@ -28,12 +28,12 @@ let { data, children }: { data: LayoutData; children: Snippet } = $props();
 let mobileOpen = $state(false);
 
 const navItems: NavEntry[] = $derived([
-  { href: '/dashboard', label: 'overview', icon: HomeIcon },
-  { href: '/rigs', label: 'rigs', icon: CpuIcon },
-  { href: '/payouts', label: 'payouts', icon: BanknoteIcon },
-  { href: '/settings', label: 'settings', icon: SettingsIcon },
+  { href: '/dashboard', label: 'Overview', icon: HomeIcon },
+  { href: '/rigs', label: 'Rigs', icon: CpuIcon },
+  { href: '/payouts', label: 'Payouts', icon: BanknoteIcon },
+  { href: '/settings', label: 'Settings', icon: SettingsIcon },
   ...(data.account.role === 'admin'
-    ? [{ href: '/ops', label: 'operations', icon: ShieldIcon }]
+    ? [{ href: '/ops', label: 'Operations', icon: ShieldIcon }]
     : []),
 ]);
 
@@ -45,46 +45,50 @@ $effect(() => {
 
 {#snippet sidebarBody(withBrand: boolean)}
 	{#if withBrand}
-		<div class="flex h-16 shrink-0 items-center border-b border-line px-5">
+		<div class="flex h-[4.5rem] shrink-0 items-center border-b border-border px-5">
 			<a href="/dashboard" aria-label="Glyph Pool dashboard">
 				<BrandMark size={24} />
 			</a>
 		</div>
 	{/if}
 
-	<div class="flex-1 overflow-y-auto p-3">
+	<div class="flex-1 overflow-y-auto px-3 py-4">
 		<AppNav items={navItems} onNavigate={() => (mobileOpen = false)} />
 	</div>
 
-	<div class="flex flex-col gap-3 border-t border-line p-3">
-		<PoolStatus showVersion />
+	<div class="flex flex-col gap-3 border-t border-border p-3">
+		<PoolStatus showVersion class="px-2" />
 		<AppAccountMenu username={data.account.username} role={data.account.role} />
 	</div>
 {/snippet}
 
 <div class="flex min-h-dvh flex-col lg:flex-row">
 	<aside
-		class="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-ink-900/20 lg:flex"
+		class="sticky top-0 hidden h-dvh w-[15.5rem] shrink-0 flex-col border-r border-border bg-paper lg:flex"
 	>
 		{@render sidebarBody(true)}
 	</aside>
 
 	<div class="flex min-w-0 flex-1 flex-col">
 		<header
-			class="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-line bg-ink-950 px-4 lg:hidden"
+			class="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border bg-paper px-4 lg:hidden"
 		>
 			<div class="flex min-w-0 items-center gap-3">
 				<Sheet bind:open={mobileOpen}>
 					<SheetTrigger
-						class="inline-flex size-11 shrink-0 items-center justify-center border border-line text-bone-300 transition-colors hover:border-line-strong hover:text-bone-50"
+						class="inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-border text-ink transition-colors hover:bg-secondary"
 						aria-label="Open navigation"
 					>
 						<HamburgerIcon size={18} />
 					</SheetTrigger>
 					<SheetContent side="left" class="w-80 max-w-[85vw] gap-0 p-0">
-						<SheetHeader class="border-b border-line px-4 py-3">
+						<SheetHeader class="border-b border-border px-4 py-3">
 							<SheetTitle>
-								<a href="/dashboard" aria-label="Glyph Pool dashboard" onclick={() => (mobileOpen = false)}>
+								<a
+									href="/dashboard"
+									aria-label="Glyph Pool dashboard"
+									onclick={() => (mobileOpen = false)}
+								>
 									<BrandMark size={22} />
 								</a>
 							</SheetTitle>

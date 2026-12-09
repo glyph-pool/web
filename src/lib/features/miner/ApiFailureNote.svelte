@@ -1,27 +1,38 @@
 <script lang="ts">
 import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert/index.js';
 import { cn } from '$lib/utils.js';
-import type { ApiFailure, RigActionFailure } from './types';
 
-type Failure = ApiFailure | RigActionFailure;
+type Failure = {
+  status: number;
+  code: string;
+  message?: string;
+  error?: string;
+  requestId: string | null;
+  retryAfterSeconds: number | null;
+};
 
 let {
   failure,
-  title = 'Pool request failed',
+  title = 'Request failed',
   class: className = '',
 }: { failure: Failure; title?: string; class?: string } = $props();
 
-const message = $derived('message' in failure ? failure.message : failure.error);
+const message = $derived(
+  failure.message ?? failure.error ?? 'The pool rejected the request. Try again.',
+);
 </script>
 
 <Alert variant="destructive" class={cn('items-start', className)}>
 	<AlertTitle>{title}</AlertTitle>
 	<AlertDescription>
 		<p>{message}</p>
-		<p class="mt-2 font-mono text-[10px] tracking-[0.06em] text-bone-500 break-all">
+		<p class="mt-1 text-xs text-muted-foreground">
 			{failure.code} · HTTP {failure.status}
 			{#if failure.requestId}
 				· request {failure.requestId}
+			{/if}
+			{#if failure.retryAfterSeconds !== null}
+				· retry in {failure.retryAfterSeconds}s
 			{/if}
 		</p>
 	</AlertDescription>

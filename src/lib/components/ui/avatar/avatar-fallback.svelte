@@ -13,7 +13,7 @@ let {
 	bind:ref
 	data-slot="avatar-fallback"
 	class={cn(
-		"bg-ink-800 text-bone-100 rounded-none flex size-full items-center justify-center font-mono text-sm group-data-[size=sm]/avatar:text-xs",
+		"flex size-full items-center justify-center rounded-full bg-ink font-sans text-xs font-medium text-paper group-data-[size=sm]/avatar:text-[11px]",
 		className
 	)}
 	{...restProps}

@@ -1,4 +1,5 @@
 <script lang="ts">
+import { AltArrowDownLinearIcon } from '@solar-icons/svelte';
 import { toast } from 'svelte-sonner';
 import { goto } from '$app/navigation';
 import { signOutOfPool } from '$lib/auth/sign-out';
@@ -47,7 +48,7 @@ async function onSignOut(): Promise<void> {
 <DropdownMenu>
 	<DropdownMenuTrigger
 		class={cn(
-			'flex min-h-11 w-full items-center gap-3 border border-line bg-ink-950 px-2.5 py-2 text-left transition-colors duration-150 hover:border-line-strong',
+			'flex min-h-11 w-full items-center gap-3 rounded-md border border-transparent px-2 py-1.5 text-left transition-colors duration-150 hover:bg-secondary/60',
 			className,
 		)}
 	>
@@ -55,20 +56,13 @@ async function onSignOut(): Promise<void> {
 			<AvatarFallback>{initials}</AvatarFallback>
 		</Avatar>
 		<span class="min-w-0 flex-1">
-			<span class="block truncate font-mono text-[11px] tracking-[0.08em] text-bone-100">
-				{username}
-			</span>
-			<span class="block font-mono text-[9px] tracking-[0.14em] text-bone-500 uppercase">
-				{role}
-			</span>
+			<span class="block truncate text-[13px] font-medium text-ink">{username}</span>
+			<span class="block truncate text-[11px] text-muted-foreground capitalize">{role}</span>
 		</span>
-		<span class="flex shrink-0 flex-col gap-0.5" aria-hidden="true">
-			<span class="block size-1 bg-bone-500"></span>
-			<span class="block size-1 bg-line-strong"></span>
-		</span>
+		<AltArrowDownLinearIcon size={14} class="shrink-0 text-faint" />
 	</DropdownMenuTrigger>
-	<DropdownMenuContent {align} sideOffset={6} class="w-52">
-		<DropdownMenuLabel>account</DropdownMenuLabel>
+	<DropdownMenuContent {align} sideOffset={6} class="w-56">
+		<DropdownMenuLabel>Account</DropdownMenuLabel>
 		<DropdownMenuItem onSelect={() => goto('/dashboard')}>Overview</DropdownMenuItem>
 		<DropdownMenuItem onSelect={() => goto('/settings')}>Settings</DropdownMenuItem>
 		<DropdownMenuSeparator />

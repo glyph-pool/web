@@ -145,7 +145,7 @@ function failureMessage(status: number, code: string, retryAfter: number | null)
     return 'That rig is revoked. Its credential cannot be changed; create a new rig instead.';
   }
   if (code === 'validation_failed' || status === 422) {
-    return 'The rig name was rejected. Use 1–64 characters without control characters.';
+    return 'The rig name was rejected. Use 1 to 64 characters without control characters.';
   }
   if (status === 409) {
     return 'The rig changed while this request was in flight. Reload and try again.';

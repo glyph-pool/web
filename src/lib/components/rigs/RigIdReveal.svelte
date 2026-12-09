@@ -24,12 +24,12 @@ async function copy(): Promise<void> {
 }
 </script>
 
-<div class={cn('pixel-frame bg-ink-900/40 p-5 sm:p-6', className)}>
-	<p class="eyebrow">{label}</p>
-	<p class="mt-4 break-all font-mono text-sm tracking-[0.04em] text-bone-50 tabular-nums">
+<div class={cn('rounded-lg border border-border bg-card p-5 sm:p-6', className)}>
+	<p class="text-[13px] font-medium text-muted-foreground">{label}</p>
+	<p class="mt-4 break-all font-mono text-sm tracking-[0.04em] text-ink tabular-nums">
 		{rigId}
 	</p>
-	<p class="mt-3 font-mono text-[10px] leading-relaxed tracking-[0.06em] text-bone-500">
+	<p class="mt-3 text-[12px] leading-relaxed text-muted-foreground">
 		Shown once. Copy it into the miner configuration now. The pool cannot reveal it again; rotate
 		the rig to issue a new ID.
 	</p>
@@ -37,18 +37,18 @@ async function copy(): Promise<void> {
 		<button
 			type="button"
 			onclick={copy}
-			class="inline-flex min-h-10 items-center gap-2 border border-line-strong px-3 font-mono text-[10px] tracking-[0.16em] text-bone-100 uppercase transition-colors hover:border-bone-500 hover:text-bone-50"
+			class="inline-flex min-h-10 items-center gap-2 rounded-md border border-line-strong px-3 text-[13px] font-medium text-ink transition-colors hover:border-ink hover:bg-secondary/50"
 		>
 			{#if copied}
 				<CheckIcon size={14} />
-				copied
+				Copied
 			{:else}
 				<CopyIcon size={14} />
-				copy rig id
+				Copy Rig ID
 			{/if}
 		</button>
 		{#if copyFailed}
-			<p role="alert" class="font-mono text-[10px] text-bone-500">
+			<p role="alert" class="text-[12px] text-muted-foreground">
 				Clipboard unavailable. Select the ID and copy it manually.
 			</p>
 		{/if}

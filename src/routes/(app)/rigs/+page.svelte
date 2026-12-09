@@ -1,79 +1,107 @@
 <script lang="ts">
-import type { SubmitFunction } from '@sveltejs/kit';
+import type { ActionResult, SubmitFunction } from '@sveltejs/kit';
+import { renderComponent } from '@tanstack/svelte-table';
 import { toast } from 'svelte-sonner';
-import { applyAction } from '$app/forms';
+import { applyAction, enhance } from '$app/forms';
 import { goto } from '$app/navigation';
-import { page } from '$app/state';
-import EmptyState from '$lib/components/EmptyState.svelte';
+import { columnHelper, DataTable, type DataTableColumn } from '$lib/components/data-table/index.js';
 import PageHeader from '$lib/components/PageHeader.svelte';
-import RigIdReveal from '$lib/components/rigs/RigIdReveal.svelte';
-import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert/index.js';
-import { Badge } from '$lib/components/ui/badge/index.js';
 import { Button } from '$lib/components/ui/button/index.js';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '$lib/components/ui/dialog/index.js';
+import { Input } from '$lib/components/ui/input/index.js';
+import { Label } from '$lib/components/ui/label/index.js';
 import ApiFailureNote from '$lib/features/miner/ApiFailureNote.svelte';
-import CreateRigPanel from '$lib/features/miner/CreateRigPanel.svelte';
-import { pluralize } from '$lib/features/miner/format';
-import RigCard from '$lib/features/miner/RigCard.svelte';
-import type { RigActionFailure, RigActionIntent, RigActionResult } from '$lib/features/miner/types';
+import { formatTimestamp } from '$lib/features/miner/format';
+import RigActions from '$lib/features/miner/RigActions.svelte';
+import RigCredential from '$lib/features/miner/RigCredential.svelte';
+import RigStateBadge from '$lib/features/miner/RigStateBadge.svelte';
+import type {
+  Rig,
+  RigActionFailure,
+  RigActionIntent,
+  RigActionResult,
+  RigActionSuccess,
+} from '$lib/features/miner/types.js';
+import { MAX_RIG_NAME_LENGTH } from '$lib/features/miner/validation';
 import type { PageData } from './$types';
 
 let { data }: { data: PageData } = $props();
 
-type Reveal = {
-  token: string;
-  rigId: string;
-  rigName: string;
-  intent: 'create' | 'rotate';
-};
+type Reveal = { rig: Rig; token: string; intent: 'create' | 'rotate' };
 
+let createOpen = $state(false);
 let reveal = $state<Reveal | null>(null);
-let hiddenToken = $state<string | null>(null);
-let clientFailure = $state<RigActionFailure | null>(null);
-let pending = $state<{ intent: RigActionIntent; rigId: string | null } | null>(null);
-
-const formResult = $derived((page.form ?? null) as RigActionResult | null);
-const formFailure = $derived(formResult && !formResult.ok ? formResult : null);
-const formReveal = $derived.by((): Reveal | null => {
-  const form = formResult;
-  if (!form?.ok) return null;
-  if (form.intent !== 'create' && form.intent !== 'rotate') return null;
-  return {
-    token: form.token,
-    rigId: form.rig.id,
-    rigName: form.rig.name,
-    intent: form.intent,
-  };
-});
-const activeReveal = $derived.by(() => {
-  const candidate = reveal ?? formReveal;
-  return candidate && candidate.token !== hiddenToken ? candidate : null;
-});
+let renameTarget = $state<Rig | null>(null);
+let rotateTarget = $state<Rig | null>(null);
+let revokeTarget = $state<Rig | null>(null);
+let pending = $state<RigActionIntent | null>(null);
+let actionError = $state<RigActionFailure | null>(null);
 
 const rigs = $derived(data.rigs);
 const activeCount = $derived(rigs.filter((rig) => rig.revokedAt === null).length);
-const busyCreate = $derived(pending?.intent === 'create');
 
-function failureFor(intent: RigActionIntent, rigId: string | null): RigActionFailure | null {
-  if (pending !== null) return null;
-  if (clientFailure && clientFailure.intent === intent && clientFailure.rigId === rigId) {
-    return clientFailure;
-  }
-  if (formFailure && formFailure.intent === intent && formFailure.rigId === rigId) {
-    return formFailure;
-  }
-  return null;
+function resetError(): void {
+  actionError = null;
 }
 
-function isRigBusy(rigId: string): boolean {
-  return pending !== null && pending.rigId === rigId;
+function openCreate(): void {
+  resetError();
+  createOpen = true;
 }
 
-function hideReveal(): void {
-  if (activeReveal) hiddenToken = activeReveal.token;
-  reveal = null;
+function openRename(rig: Rig): void {
+  resetError();
+  renameTarget = rig;
 }
 
-const enhanceRigAction: SubmitFunction = ({ formData }) => {
+function openRotate(rig: Rig): void {
+  resetError();
+  rotateTarget = rig;
+}
+
+function openRevoke(rig: Rig): void {
+  resetError();
+  revokeTarget = rig;
+}
+
+function failureFromError(
+  result: Extract<ActionResult, { type: 'error' }>,
+  intent: RigActionIntent,
+  rigId: string | null,
+): RigActionFailure {
+  return {
+    ok: false,
+    intent,
+    rigId,
+    error: 'The request failed before the pool answered. Try again.',
+    code: `http_${result.status ?? 500}`,
+    status: result.status ?? 500,
+    requestId: null,
+    retryAfterSeconds: null,
+  };
+}
+
+function invalidResponse(intent: RigActionIntent, rigId: string | null): RigActionFailure {
+  return {
+    ok: false,
+    intent,
+    rigId,
+    error: 'The action returned a response this page could not read. Reload and try again.',
+    code: 'invalid_action_response',
+    status: 500,
+    requestId: null,
+    retryAfterSeconds: null,
+  };
+}
+
+const submit: SubmitFunction = ({ formData }) => {
   const rawIntent = formData.get('intent');
   const intent: RigActionIntent =
     rawIntent === 'rename' || rawIntent === 'rotate' || rawIntent === 'revoke'
@@ -82,8 +110,8 @@ const enhanceRigAction: SubmitFunction = ({ formData }) => {
   const rawRigId = formData.get('rigId');
   const rigId = typeof rawRigId === 'string' ? rawRigId : null;
 
-  pending = { intent, rigId };
-  clientFailure = null;
+  pending = intent;
+  resetError();
 
   return async ({ result, update }) => {
     try {
@@ -93,192 +121,318 @@ const enhanceRigAction: SubmitFunction = ({ formData }) => {
       }
 
       if (result.type === 'error') {
-        clientFailure = {
-          ok: false,
-          intent,
-          rigId,
-          error: result.error?.message ?? 'The request failed. Try again.',
-          code: `http_${result.status ?? 500}`,
-          status: result.status ?? 500,
-          requestId: null,
-          retryAfterSeconds: null,
-        };
+        actionError = failureFromError(result, intent, rigId);
         return;
       }
 
-      const payload = result.data as RigActionResult | undefined;
-      if (result.type === 'failure' || !payload || payload.ok !== true) {
-        clientFailure =
-          payload && payload.ok === false
-            ? payload
-            : {
-                ok: false,
-                intent,
-                rigId,
-                error: 'The action returned an unexpected response. Try again.',
-                code: 'invalid_action_response',
-                status: 500,
-                requestId: null,
-                retryAfterSeconds: null,
-              };
+      if (
+        result.type === 'failure' ||
+        !result.data ||
+        (result.data as RigActionResult).ok !== true
+      ) {
+        const payload = result.data as RigActionResult | undefined;
+        actionError = payload && payload.ok === false ? payload : invalidResponse(intent, rigId);
         await applyAction(result);
         return;
       }
 
-      if (payload.intent === 'create' || payload.intent === 'rotate') {
-        reveal = {
-          token: payload.token,
-          rigId: payload.rig.id,
-          rigName: payload.rig.name,
-          intent: payload.intent,
-        };
-        hiddenToken = null;
-      } else if (payload.intent === 'revoke' && reveal?.rigId === payload.rigId) {
-        reveal = null;
+      const payload = result.data as RigActionSuccess;
+      if (payload.intent === 'create') {
+        createOpen = false;
+        reveal = { rig: payload.rig, token: payload.token, intent: 'create' };
+      } else if (payload.intent === 'rotate') {
+        rotateTarget = null;
+        reveal = { rig: payload.rig, token: payload.token, intent: 'rotate' };
+      } else if (payload.intent === 'rename') {
+        renameTarget = null;
+      } else if (payload.intent === 'revoke') {
+        revokeTarget = null;
       }
 
-      clientFailure = null;
+      actionError = null;
       toast.success(payload.message);
       await applyAction(result);
-      await update();
+      await update({ reset: false });
     } finally {
       pending = null;
     }
   };
 };
+
+const column = columnHelper<Rig>();
+
+const columns: DataTableColumn<Rig>[] = [
+  column.display({
+    id: 'name',
+    header: 'Name',
+    cell: (ctx) => ctx.row.original.name,
+  }),
+  column.display({
+    id: 'prefix',
+    header: 'Rig ID prefix',
+    cell: (ctx) => ctx.row.original.tokenPrefix,
+  }),
+  column.display({
+    id: 'state',
+    header: 'State',
+    cell: (ctx) => renderComponent(RigStateBadge, { rig: ctx.row.original }),
+  }),
+  column.display({
+    id: 'lastSeen',
+    header: 'Last contact',
+    cell: (ctx) =>
+      ctx.row.original.lastSeenAt ? formatTimestamp(ctx.row.original.lastSeenAt) : 'Never',
+  }),
+  column.display({
+    id: 'created',
+    header: 'Created',
+    cell: (ctx) => formatTimestamp(ctx.row.original.createdAt),
+  }),
+  column.display({
+    id: 'rotated',
+    header: 'Rotated',
+    cell: (ctx) =>
+      ctx.row.original.rotatedAt ? formatTimestamp(ctx.row.original.rotatedAt) : 'No',
+  }),
+  column.display({
+    id: 'actions',
+    header: '',
+    cell: (ctx) =>
+      renderComponent(RigActions, {
+        rig: ctx.row.original,
+        onRename: openRename,
+        onRotate: openRotate,
+        onRevoke: openRevoke,
+      }),
+  }),
+];
 </script>
 
 <svelte:head>
-	<title>Rigs — Glyph Pool</title>
+	<title>Rigs · Glyph Pool</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
+{#snippet emptyRigs()}
+	<p class="text-sm text-muted-foreground">
+		No rigs yet. Create a Rig ID, then start the miner with that ID.
+	</p>
+{/snippet}
+
 <PageHeader
-	eyebrow="Rigs"
 	title="Rigs"
-	description="Create a Rig ID once, then configure the miner with that ID only. The miner never uses an account password or a separate miner login."
+	description="Create a Rig ID for each machine and start the miner with it. Mining does not use your account password."
 >
-	<Badge variant="outline">
-		{data.rigsError ? 'unavailable' : pluralize(rigs.length, 'rig')}
-	</Badge>
+	<Button onclick={openCreate}>Create rig</Button>
 </PageHeader>
 
-<CreateRigPanel
-	submit={enhanceRigAction}
-	busy={busyCreate}
-	error={failureFor('create', null)}
-/>
-
-{#if activeReveal}
-	<div class="mt-8">
-		<div class="flex flex-wrap items-center justify-between gap-3">
-			<p class="eyebrow">
-				{activeReveal.intent === 'rotate' ? 'New Rig ID' : 'Rig ID'} · {activeReveal.rigName}
-			</p>
-			<Button variant="ghost" size="sm" onclick={hideReveal}>hide</Button>
+{#if data.rigsError}
+	<div class="mt-6">
+		<ApiFailureNote failure={data.rigsError} title="Rig list unavailable" />
+		<div class="mt-3">
+			<Button href="/rigs" variant="outline">Retry</Button>
 		</div>
-		<RigIdReveal class="mt-3" rigId={activeReveal.token} />
-		<Alert class="mt-4" variant="destructive">
-			<AlertTitle>Treat the Rig ID as a secret</AlertTitle>
-			<AlertDescription>
-				Anyone holding this ID can connect as “{activeReveal.rigName}”. The pool stores only a
-				hash, so it cannot reveal the ID again. If it leaks or is lost, rotate the rig to issue
-				a replacement.
-			</AlertDescription>
-		</Alert>
 	</div>
+{:else}
+	<section class="mt-8" aria-labelledby="rig-list">
+		<div class="flex flex-wrap items-baseline justify-between gap-3">
+			<h2 id="rig-list" class="text-sm font-medium text-foreground">
+				{activeCount === 1 ? 'One active rig' : `${activeCount} active rigs`}
+			</h2>
+			{#if rigs.length > 0}
+				<p class="text-sm text-muted-foreground">
+					Last contact comes from the miner. The pool does not report a live online flag.
+				</p>
+			{/if}
+		</div>
+		<div class="mt-3">
+			<DataTable data={rigs} {columns} label="Rigs on this account" empty={emptyRigs} />
+		</div>
+	</section>
 {/if}
 
-<section class="mt-10" aria-labelledby="rig-inventory">
-	<div class="flex flex-wrap items-baseline justify-between gap-3">
-		<h2 id="rig-inventory" class="eyebrow">Rig inventory</h2>
-		{#if !data.rigsError && rigs.length > 0}
-			<p class="font-mono text-[10px] tracking-[0.1em] text-bone-500 uppercase">
-				{activeCount} active · {rigs.length - activeCount} revoked
-			</p>
-		{/if}
-	</div>
+<Dialog bind:open={createOpen} onOpenChange={(open) => { if (!open) { createOpen = false; resetError(); } }}>
+	<DialogContent>
+		<DialogHeader>
+			<DialogTitle>Create a rig</DialogTitle>
+			<DialogDescription>
+				Name the machine. The pool issues a Rig ID once and stores only its hash.
+			</DialogDescription>
+		</DialogHeader>
+		<form method="POST" action="?/create" use:enhance={submit} class="space-y-4">
+			<input type="hidden" name="intent" value="create" />
+			<div class="space-y-2">
+				<Label for="new-rig-name">Rig name</Label>
+				<Input
+					id="new-rig-name"
+					name="name"
+					maxlength={MAX_RIG_NAME_LENGTH}
+					required
+					autocomplete="off"
+					spellcheck="false"
+					placeholder="Basement 01"
+				/>
+			</div>
+			{#if actionError?.intent === 'create'}
+				<ApiFailureNote failure={actionError} title="Rig not created" />
+			{/if}
+			<DialogFooter>
+				<Button type="button" variant="outline" onclick={() => (createOpen = false)}>
+					Cancel
+				</Button>
+				<Button type="submit" disabled={pending === 'create'}>
+					{pending === 'create' ? 'Creating…' : 'Create rig'}
+				</Button>
+			</DialogFooter>
+		</form>
+	</DialogContent>
+</Dialog>
 
-	{#if data.rigsError}
-		<div class="mt-4">
-			<ApiFailureNote failure={data.rigsError} title="Rig inventory unavailable" />
-			<EmptyState
-				class="mt-4"
-				label="Rig inventory"
-				title="Could not read rigs"
-				description="The pool API did not return this account's rig list. Nothing is shown in its place."
-			>
-				<Button href="/rigs" variant="outline">Retry</Button>
-			</EmptyState>
-		</div>
-	{:else if rigs.length === 0}
-		<EmptyState
-			class="mt-4"
-			label="Rig inventory"
-			title="No rigs yet"
-			description="Create a rig above to issue the first Rig ID. The pool reports last contact and credential state here; a live online flag and miner version appear only when the API provides them."
-		/>
-	{:else}
-		<ul class="mt-4 flex flex-col gap-4">
-			{#each rigs as rig (rig.id)}
-				<li>
-					<RigCard
-						{rig}
-						submit={enhanceRigAction}
-						busy={isRigBusy(rig.id)}
-						error={failureFor('rename', rig.id) ??
-							failureFor('rotate', rig.id) ??
-							failureFor('revoke', rig.id)}
+<Dialog
+	open={renameTarget !== null}
+	onOpenChange={(open) => {
+		if (!open) {
+			renameTarget = null;
+			resetError();
+		}
+	}}
+>
+	<DialogContent>
+		{#if renameTarget}
+			<DialogHeader>
+				<DialogTitle>Rename rig</DialogTitle>
+				<DialogDescription>The new name appears on this account only.</DialogDescription>
+			</DialogHeader>
+			<form method="POST" action="?/rename" use:enhance={submit} class="space-y-4">
+				<input type="hidden" name="intent" value="rename" />
+				<input type="hidden" name="rigId" value={renameTarget.id} />
+				<div class="space-y-2">
+					<Label for="rename-rig-name">Rig name</Label>
+					<Input
+						id="rename-rig-name"
+						name="name"
+						value={renameTarget.name}
+						maxlength={MAX_RIG_NAME_LENGTH}
+						required
+						autocomplete="off"
+						spellcheck="false"
 					/>
-				</li>
-			{/each}
-		</ul>
-	{/if}
-</section>
+				</div>
+				{#if actionError?.intent === 'rename'}
+					<ApiFailureNote failure={actionError} title="Rig not renamed" />
+				{/if}
+				<DialogFooter>
+					<Button type="button" variant="outline" onclick={() => (renameTarget = null)}>
+						Cancel
+					</Button>
+					<Button type="submit" disabled={pending === 'rename'}>
+						{pending === 'rename' ? 'Saving…' : 'Save name'}
+					</Button>
+				</DialogFooter>
+			</form>
+		{/if}
+	</DialogContent>
+</Dialog>
 
-<section class="mt-10" aria-labelledby="rig-lifecycle">
-	<h2 id="rig-lifecycle" class="eyebrow">Rig lifecycle</h2>
-	<ol class="mt-4 divide-y divide-line border-y border-line">
-		<li class="grid gap-3 py-5 sm:grid-cols-[auto_1fr] sm:gap-6">
-			<span class="font-mono text-[10px] tracking-[0.16em] text-bone-500 uppercase">01</span>
-			<div>
-				<h3 class="font-display text-lg tracking-[-0.01em] text-bone-100">Create a Rig ID</h3>
-				<p class="mt-2 max-w-2xl text-sm leading-relaxed text-bone-300">
-					The pool generates the ID and returns it exactly once. Store it in the miner
-					configuration; the dashboard cannot show it again.
-				</p>
-			</div>
-		</li>
-		<li class="grid gap-3 py-5 sm:grid-cols-[auto_1fr] sm:gap-6">
-			<span class="font-mono text-[10px] tracking-[0.16em] text-bone-500 uppercase">02</span>
-			<div>
-				<h3 class="font-display text-lg tracking-[-0.01em] text-bone-100">Connect the miner</h3>
-				<p class="mt-2 max-w-2xl text-sm leading-relaxed text-bone-300">
-					The miner authenticates with the Rig ID only. No account password is entered into
-					the miner, and no separate miner registration exists.
-				</p>
-			</div>
-		</li>
-		<li class="grid gap-3 py-5 sm:grid-cols-[auto_1fr] sm:gap-6">
-			<span class="font-mono text-[10px] tracking-[0.16em] text-bone-500 uppercase">03</span>
-			<div>
-				<h3 class="font-display text-lg tracking-[-0.01em] text-bone-100">Observe the rig</h3>
-				<p class="mt-2 max-w-2xl text-sm leading-relaxed text-bone-300">
-					Last contact and credential state are reported by the pool. A live online or
-					offline flag and the miner version are shown as unavailable until the API reports
-					them — never as zero.
-				</p>
-			</div>
-		</li>
-		<li class="grid gap-3 py-5 sm:grid-cols-[auto_1fr] sm:gap-6">
-			<span class="font-mono text-[10px] tracking-[0.16em] text-bone-500 uppercase">04</span>
-			<div>
-				<h3 class="font-display text-lg tracking-[-0.01em] text-bone-100">Rotate or revoke</h3>
-				<p class="mt-2 max-w-2xl text-sm leading-relaxed text-bone-300">
-					Rotating issues a new one-time ID and invalidates the old one. Revoking disconnects
-					the rig and keeps the credential tombstoned; the ledger retains its history.
-				</p>
-			</div>
-		</li>
-	</ol>
-</section>
+<Dialog
+	open={rotateTarget !== null}
+	onOpenChange={(open) => {
+		if (!open) {
+			rotateTarget = null;
+			resetError();
+		}
+	}}
+>
+	<DialogContent>
+		{#if rotateTarget}
+			<DialogHeader>
+				<DialogTitle>Rotate the Rig ID?</DialogTitle>
+				<DialogDescription>
+					{rotateTarget.name} gets a new Rig ID. The current one stops working and the miner
+					must be updated.
+				</DialogDescription>
+			</DialogHeader>
+			{#if actionError?.intent === 'rotate'}
+				<ApiFailureNote failure={actionError} title="Rig ID not rotated" />
+			{/if}
+			<form method="POST" action="?/rotate" use:enhance={submit}>
+				<input type="hidden" name="intent" value="rotate" />
+				<input type="hidden" name="rigId" value={rotateTarget.id} />
+				<DialogFooter>
+					<Button type="button" variant="outline" onclick={() => (rotateTarget = null)}>
+						Cancel
+					</Button>
+					<Button type="submit" disabled={pending === 'rotate'}>
+						{pending === 'rotate' ? 'Rotating…' : 'Rotate Rig ID'}
+					</Button>
+				</DialogFooter>
+			</form>
+		{/if}
+	</DialogContent>
+</Dialog>
+
+<Dialog
+	open={revokeTarget !== null}
+	onOpenChange={(open) => {
+		if (!open) {
+			revokeTarget = null;
+			resetError();
+		}
+	}}
+>
+	<DialogContent>
+		{#if revokeTarget}
+			<DialogHeader>
+				<DialogTitle>Revoke this rig?</DialogTitle>
+				<DialogDescription>
+					{revokeTarget.name} can no longer authenticate. The rig stays in the list for
+					history, and this cannot be undone.
+				</DialogDescription>
+			</DialogHeader>
+			{#if actionError?.intent === 'revoke'}
+				<ApiFailureNote failure={actionError} title="Rig not revoked" />
+			{/if}
+			<form method="POST" action="?/revoke" use:enhance={submit}>
+				<input type="hidden" name="intent" value="revoke" />
+				<input type="hidden" name="rigId" value={revokeTarget.id} />
+				<DialogFooter>
+					<Button type="button" variant="outline" onclick={() => (revokeTarget = null)}>
+						Keep rig
+					</Button>
+					<Button type="submit" variant="destructive" disabled={pending === 'revoke'}>
+						{pending === 'revoke' ? 'Revoking…' : 'Revoke rig'}
+					</Button>
+				</DialogFooter>
+			</form>
+		{/if}
+	</DialogContent>
+</Dialog>
+
+<Dialog
+	open={reveal !== null}
+	onOpenChange={(open) => {
+		if (!open) reveal = null;
+	}}
+>
+	<DialogContent>
+		{#if reveal}
+			<DialogHeader>
+				<DialogTitle>
+					{reveal.intent === 'create' ? 'Rig ID created' : 'New Rig ID issued'}
+				</DialogTitle>
+				<DialogDescription>
+					Copy this ID now. {reveal.rig.name} needs it in the miner configuration, and the pool
+					cannot show it again.
+				</DialogDescription>
+			</DialogHeader>
+			<RigCredential rigId={reveal.token} label={`Rig ID for ${reveal.rig.name}`} />
+			<p class="text-sm leading-relaxed text-muted-foreground">
+				Anyone with this ID can connect as {reveal.rig.name}. If it leaks, rotate the rig to issue
+				a replacement.
+			</p>
+			<DialogFooter>
+				<Button variant="outline" onclick={() => (reveal = null)}>Done</Button>
+			</DialogFooter>
+		{/if}
+	</DialogContent>
+</Dialog>

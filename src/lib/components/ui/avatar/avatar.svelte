@@ -19,7 +19,7 @@ let {
 	data-slot="avatar"
 	data-size={size}
 	class={cn(
-		"size-8 rounded-none after:rounded-none data-[size=lg]:size-10 data-[size=sm]:size-6 group/avatar relative flex shrink-0 select-none after:absolute after:inset-0 after:border after:border-line",
+		"group/avatar relative flex size-8 shrink-0 select-none rounded-full after:absolute after:inset-0 after:rounded-full after:border after:border-ink/10 data-[size=lg]:size-10 data-[size=sm]:size-6",
 		className
 	)}
 	{...restProps}

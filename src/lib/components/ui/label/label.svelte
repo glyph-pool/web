@@ -9,7 +9,7 @@ let { ref = $bindable(null), class: className, ...restProps }: LabelPrimitive.Ro
 	bind:ref
 	data-slot="label"
 	class={cn(
-		"gap-2 font-mono text-[10px] leading-none font-normal tracking-[0.16em] text-bone-500 uppercase group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed",
+		"flex items-center gap-2 text-[13px] leading-none font-medium text-ink-soft select-none group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed",
 		className
 	)}
 	{...restProps}

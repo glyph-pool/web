@@ -1,6 +1,5 @@
 <script lang="ts">
 import { page } from '$app/state';
-import EmptyState from '$lib/components/EmptyState.svelte';
 import PageHeader from '$lib/components/PageHeader.svelte';
 import { Badge } from '$lib/components/ui/badge/index.js';
 import { Button } from '$lib/components/ui/button/index.js';
@@ -16,7 +15,7 @@ const copy: OpsErrorCopy = $derived.by(() => {
     return {
       title: 'Admin access required',
       description:
-        'The pool API refused this account admin access (HTTP 403). No pool totals, user records, or configuration flags were returned to this page.',
+        'The pool refused this account admin access. No totals, user records, or configuration values were returned.',
       retry: false,
     };
   }
@@ -24,7 +23,7 @@ const copy: OpsErrorCopy = $derived.by(() => {
     return {
       title: 'Overview not exposed',
       description:
-        'The pool API does not return an admin overview (HTTP 404). The page stays empty rather than showing invented operational data.',
+        'The pool API does not return an admin overview. The page stays empty rather than showing invented operational data.',
       retry: false,
     };
   }
@@ -32,48 +31,42 @@ const copy: OpsErrorCopy = $derived.by(() => {
     return {
       title: 'Overview rate limited',
       description:
-        'The pool API asked this client to retry the admin overview later (HTTP 429). Existing values are not reused as if they were current.',
+        'The pool asked this client to retry the admin overview later. Existing values are not reused as current.',
       retry: true,
     };
   }
   if (page.status === 401) {
     return {
       title: 'Session expired',
-      description:
-        'The pool API rejected this session (HTTP 401). Sign in again to request the admin overview.',
+      description: 'The pool rejected this session. Sign in again to request the overview.',
       retry: false,
     };
   }
   return {
     title: 'Overview unavailable',
-    description: `The pool admin overview could not be read (HTTP ${page.status}). Counts and configuration are not shown rather than guessed, cached, or fabricated.`,
+    description:
+      'The pool admin overview could not be read. Counts and configuration are not shown rather than guessed or cached.',
     retry: true,
   };
 });
 </script>
 
 <svelte:head>
-	<title>Operations — Glyph Pool</title>
+	<title>Operations · Glyph Pool</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<PageHeader
-	eyebrow="Operations"
-	title="Operations"
-	description="Admin-only pool state and configuration. Counts appear only when the pool API returns them."
->
+<PageHeader title="Operations" description="Admin pool state and configuration.">
 	<Badge variant="outline">HTTP {page.status}</Badge>
 </PageHeader>
 
-<div class="mt-8">
-	<EmptyState
-		label={`HTTP ${page.status}`}
-		title={copy.title}
-		description={copy.description}
-	>
+<section class="mt-8 rounded-lg border border-border bg-card p-6">
+	<h2 class="text-lg font-medium text-foreground">{copy.title}</h2>
+	<p class="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">{copy.description}</p>
+	<div class="mt-5 flex flex-wrap gap-2">
 		<Button href="/dashboard" variant="outline">Return to dashboard</Button>
 		{#if copy.retry}
-			<Button href="/ops" variant="ghost">Retry overview</Button>
+			<Button href="/ops" variant="outline">Retry overview</Button>
 		{/if}
-	</EmptyState>
-</div>
+	</div>
+</section>

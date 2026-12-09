@@ -12,9 +12,9 @@ let { ...restProps }: SonnerProps = $props();
 </script>
 
 <Sonner
-	theme="dark"
+	theme="light"
 	class="toaster group"
-	style="--normal-bg: var(--color-ink-900); --normal-text: var(--color-bone-100); --normal-border: var(--color-line); --border-radius: 0px;"
+	style="--normal-bg: var(--color-paper-raised); --normal-text: var(--color-ink); --normal-border: var(--color-line); --border-radius: 4px;"
 	toastOptions={{
 		classes: {
 			toast: "cn-toast",

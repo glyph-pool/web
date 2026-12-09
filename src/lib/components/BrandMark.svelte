@@ -6,19 +6,22 @@ let {
 }: { size?: number; class?: string; showWordmark?: boolean } = $props();
 </script>
 
-<span class="flex items-center gap-3 {className}">
-	<img
-		src="/brand/glyph-on-dark.png"
-		alt=""
+<span class="inline-flex items-center gap-2.5 {className}">
+	<svg
 		width={size}
 		height={size}
+		viewBox="0 0 32 32"
+		fill="none"
+		xmlns="http://www.w3.org/2000/svg"
 		class="shrink-0"
-		style="width: {size}px; height: {size}px"
-		decoding="async"
-	/>
+		aria-hidden="true"
+	>
+		<circle cx="16" cy="16" r="11.5" stroke="#0b0c0d" stroke-width="1.6" />
+		<path d="M16 4.5A11.5 11.5 0 0 1 27.5 16" stroke="#2547ff" stroke-width="2.4" />
+		<circle cx="16" cy="16" r="3.1" fill="#0b0c0d" />
+		<circle cx="16" cy="16" r="6.4" stroke="#0b0c0d" stroke-opacity="0.22" stroke-width="0.9" />
+	</svg>
 	{#if showWordmark}
-		<span class="font-display text-sm font-medium tracking-[0.12em] text-bone-50">
-			GLYPH POOL
-		</span>
+		<span class="font-sans text-[15px] font-semibold tracking-[-0.02em] text-ink">Glyph Pool</span>
 	{/if}
 </span>

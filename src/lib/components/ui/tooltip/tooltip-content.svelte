@@ -27,7 +27,7 @@ let {
 		{sideOffset}
 		{side}
 		class={cn(
-			"data-open:animate-in data-open:fade-in-0 data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-closed:animate-out data-closed:fade-out-0 inline-flex items-center gap-1.5 rounded-none border border-bone-50 px-2.5 py-1.5 font-mono text-[10px] tracking-[0.12em] uppercase has-data-[slot=kbd]:pr-1.5 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm z-50 w-fit max-w-xs origin-(--bits-tooltip-content-transform-origin) bg-bone-50 text-ink-950",
+			"data-open:animate-in data-open:fade-in-0 data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-closed:animate-out data-closed:fade-out-0 inline-flex items-center gap-1.5 rounded-sm border border-ink bg-ink px-2.5 py-1.5 text-xs has-data-[slot=kbd]:pr-1.5 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm z-50 w-fit max-w-xs origin-(--bits-tooltip-content-transform-origin) text-paper",
 			className
 		)}
 		{...restProps}
@@ -39,7 +39,7 @@ let {
 				<div {...props}>
 					<div
 						class={cn(
-							"size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-none z-50 translate-y-[calc(-50%_-_2px)] bg-bone-50 fill-bone-50",
+							"size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-none z-50 translate-y-[calc(-50%_-_2px)] bg-ink fill-ink",
 							arrowClasses
 						)}
 						data-side={props["data-side"]}

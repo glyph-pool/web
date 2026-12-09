@@ -18,16 +18,16 @@ let {
   'data-slot': dataSlot = 'input',
   ...restProps
 }: Props = $props();
+
+const inputClass =
+  'h-11 w-full min-w-0 rounded-md border border-input bg-paper-raised px-3.5 py-1 font-sans text-[15px] text-ink transition-[border-color,box-shadow] duration-150 outline-none placeholder:text-faint focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/15 aria-invalid:border-destructive disabled:pointer-events-none disabled:cursor-not-allowed disabled:border-line disabled:bg-secondary disabled:text-muted-foreground file:h-8 file:text-sm file:font-medium file:inline-flex file:border-0 file:bg-transparent file:text-foreground';
 </script>
 
 {#if type === "file"}
 	<input
 		bind:this={ref}
 		data-slot={dataSlot}
-		class={cn(
-			"dark:bg-input/30 border-input focus-visible:border-bone-300 aria-invalid:border-bone-50 h-11 rounded-none border bg-ink-950 px-3 py-1 font-mono text-sm text-bone-50 transition-colors duration-150 file:h-8 file:text-sm file:font-medium focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-bone-50 md:text-sm w-full min-w-0 outline-none file:inline-flex file:border-0 file:bg-transparent file:text-foreground placeholder:text-bone-500 disabled:pointer-events-none disabled:cursor-not-allowed disabled:border-line disabled:bg-ink-900 disabled:text-bone-500",
-			className
-		)}
+		class={cn(inputClass, className)}
 		type="file"
 		bind:files
 		bind:value
@@ -37,10 +37,7 @@ let {
 	<input
 		bind:this={ref}
 		data-slot={dataSlot}
-		class={cn(
-			"dark:bg-input/30 border-input focus-visible:border-bone-300 aria-invalid:border-bone-50 h-11 rounded-none border bg-ink-950 px-3 py-1 font-mono text-sm text-bone-50 transition-colors duration-150 file:h-8 file:text-sm file:font-medium focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-bone-50 md:text-sm w-full min-w-0 outline-none file:inline-flex file:border-0 file:bg-transparent file:text-foreground placeholder:text-bone-500 disabled:pointer-events-none disabled:cursor-not-allowed disabled:border-line disabled:bg-ink-900 disabled:text-bone-500",
-			className
-		)}
+		class={cn(inputClass, className)}
 		{type}
 		bind:value
 		{...restProps}

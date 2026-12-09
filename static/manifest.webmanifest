@@ -4,8 +4,8 @@
   "description": "Community mining pool for Qubic L1.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#08080a",
-  "theme_color": "#08080a",
+  "background_color": "#f2efe8",
+  "theme_color": "#f2efe8",
   "icons": [
     {
       "src": "/favicon/web-app-manifest-192x192.png",
