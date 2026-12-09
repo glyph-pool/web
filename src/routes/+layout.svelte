@@ -1,7 +1,31 @@
 <script lang="ts">
+import { goto } from '$app/navigation';
+import { authClient } from '$lib/auth/client';
+import { signOutOfPool } from '$lib/auth/sign-out';
 import '../app.css';
 
 let { children } = $props();
+
+const session = authClient.useSession();
+
+let signingOut = $state(false);
+let signOutError = $state<string | null>(null);
+
+async function onSignOut(): Promise<void> {
+  if (signingOut) return;
+  signingOut = true;
+  signOutError = null;
+  try {
+    const failure = await signOutOfPool();
+    if (failure) {
+      signOutError = failure;
+      return;
+    }
+    await goto('/');
+  } finally {
+    signingOut = false;
+  }
+}
 </script>
 
 <a
@@ -49,12 +73,48 @@ let { children } = $props();
         >
       </nav>
 
+      <nav aria-label="Account" class="flex items-center gap-4 sm:gap-5">
+        {#if $session.isPending}
+          <span class="eyebrow" aria-live="polite">checking session…</span>
+        {:else if $session.data?.user}
+          <a
+            href="/dashboard"
+            class="eyebrow transition-colors hover:text-bone-100">dashboard</a
+          >
+          <button
+            type="button"
+            onclick={onSignOut}
+            disabled={signingOut}
+            class="eyebrow transition-colors hover:text-bone-100 disabled:opacity-60"
+          >
+            {signingOut ? 'signing out…' : 'sign out'}
+          </button>
+        {:else}
+          <a href="/login" class="eyebrow transition-colors hover:text-bone-100">sign in</a>
+          <a
+            href="/register"
+            class="inline-flex h-9 items-center border border-line-strong px-4 font-mono text-[10px] tracking-[0.18em] text-bone-100 uppercase transition-colors hover:border-bone-500 hover:text-bone-50"
+            >register</a
+          >
+        {/if}
+      </nav>
+
       <span class="hidden items-center gap-2 md:inline-flex">
         <span class="size-1.5 rounded-full bg-bone-300" aria-hidden="true"></span>
         <span class="eyebrow">scaffold</span>
       </span>
     </div>
   </div>
+  {#if signOutError}
+    <div class="border-t border-line bg-ink-900">
+      <p
+        role="alert"
+        class="mx-auto w-full max-w-6xl px-5 py-2 font-mono text-xs text-bone-100 sm:px-8"
+      >
+        {signOutError}
+      </p>
+    </div>
+  {/if}
 </header>
 
 <main id="main" class="flex-1">

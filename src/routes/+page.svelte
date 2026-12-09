@@ -49,7 +49,7 @@
       <div class="mt-12 flex items-center gap-3">
         <span class="size-1.5 rounded-full bg-bone-300" aria-hidden="true"></span>
         <p class="font-mono text-[11px] tracking-[0.08em] text-bone-500">
-          Status: scaffold. No live pool services or mining flows yet.
+          Status: early access. Username accounts are live; mining flows are not.
         </p>
       </div>
     </div>
@@ -281,9 +281,9 @@
       <div>
         <p class="eyebrow">Current state</p>
         <p class="mt-3 max-w-2xl text-sm leading-relaxed text-bone-300">
-          This site is a buildable shell. Authentication, dashboards, payouts, miner installers, and
-          live pool endpoints are specified but not implemented. Nothing here reports live network
-          data.
+          Username accounts and the authenticated dashboard work against the pool API. Mining
+          sessions, payouts, miner installers, and live pool endpoints are specified but not
+          implemented. Nothing here reports live network data.
         </p>
       </div>
       <a
