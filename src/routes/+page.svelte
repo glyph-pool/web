@@ -58,7 +58,7 @@
       <div class="flex items-start justify-between gap-6">
         <img
           src="/brand/glyph-on-dark.png"
-          alt="Glyph Pool pickaxe mark"
+          alt="Glyph Pool mark"
           width="72"
           height="72"
           class="size-16"

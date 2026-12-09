@@ -11,10 +11,8 @@ rounded cards. Structural lines and corner marks do the framing. Space Grotesk c
 type; Geist handles body copy; Geist Mono carries labels, values, hashes, balances, and status.
 
 The brand mark is a fixed asset, not a redraw: `static/brand/glyph-on-dark.png` for the default dark
-surface and `static/brand/glyph-on-light.png` for light surfaces. Both are 1024×1024 transparent
-PNGs of the Glyph Pool pickaxe disk. The dark variant uses a white disk with the pickaxe cut out; the
-light variant uses the original black disk with the pickaxe cut out. `glyph-pool-mark-solid.png` is
-the opaque black-disk/white-pickaxe form used for favicons, PWA icons, and social avatars.
+surface and `static/brand/glyph-on-light.png` for light surfaces. Both are 256×256 transparent PNGs
+from the Glyph brand set. Favicons and touch icons are the matching Glyph set.
 
 ## Tokens
 

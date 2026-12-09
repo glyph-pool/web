@@ -44,8 +44,8 @@ src/
     +layout.svelte        Header, main slot, footer
     +page.svelte          Landing page
 static/
-  brand/                  Pickaxe mark, dark, light, and solid variants
-  favicon*                Pickaxe favicon and touch icons
+  brand/                  Glyph mark, dark and light
+  favicon*                Glyph favicon and touch icons
   manifest.webmanifest    Web app manifest
 docs/                     Pages, design, data, auth, Cloudflare decisions
 ```
