@@ -1,5 +1,5 @@
 {
-  "name": "glyph-pool-web",
+  "name": "@glyphpool/web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
   },
   "scripts": {
     "dev": "vite dev --port 3000",
-    "build": "vite build",
+    "build": "ADAPTER=cloudflare vite build",
     "build:cloudflare": "ADAPTER=cloudflare vite build",
     "preview": "vite preview --port 3000",
     "start": "bun ./build/index.js",
@@ -21,7 +21,8 @@
     "lint:fix": "biome check --write .",
     "format": "biome format --write .",
     "test": "vitest run --passWithNoTests",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "build:node": "ADAPTER=node vite build"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",

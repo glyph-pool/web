@@ -13,7 +13,7 @@ ARG PUBLIC_TURNSTILE_SITE_KEY
 ENV PUBLIC_API_BASE_URL=${PUBLIC_API_BASE_URL} \
     PUBLIC_TURNSTILE_SITE_KEY=${PUBLIC_TURNSTILE_SITE_KEY}
 COPY . .
-RUN bun run build
+RUN bun run build:node
 
 FROM base AS prod-deps
 COPY package.json bun.lock ./
