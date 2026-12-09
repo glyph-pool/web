@@ -2,10 +2,10 @@
 
 Public web front end for Glyph Pool, a community mining pool for Qubic L1.
 
-Status: **scaffold**. The landing page builds and renders. Authentication, dashboards, miners,
-payouts, protocol docs, and status pages are specified in [`docs/PAGES.md`](docs/PAGES.md) but are
-not implemented. There are no live metrics, no fake data, and no mining or auth flows in this
-repository.
+Status: **early access**. The landing page, username registration/sign-in, and the authenticated
+dashboard are implemented. Miners, payouts, protocol docs, and status pages are specified in
+[`docs/PAGES.md`](docs/PAGES.md) but are not implemented. There are no live metrics, no fake data,
+and no mining flows in this repository.
 
 ## Stack
 
@@ -15,7 +15,7 @@ repository.
 - Fontsource: Space Grotesk, Geist, Geist Mono
 - `@sveltejs/adapter-cloudflare` for production; `@sveltejs/adapter-node` behind `ADAPTER=node` for Docker
 - Biome 2, Vitest 3, commitlint + lefthook
-- better-auth 1.7 as a client dependency for future auth pages
+- better-auth 1.7 client for username + password accounts (the pool owns the server)
 
 ## Boundaries
 

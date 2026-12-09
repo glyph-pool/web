@@ -1,27 +1,28 @@
 # Pages
 
-Status: scaffold. Only `/` exists. Every other route below is a documented intention, not a
-placeholder page. Do not add half-rendered routes that imply working auth, mining, or accounting.
+Status: the local auth vertical slice is implemented. `/`, `/login`, `/register`, and `/dashboard`
+are real routes; the remaining routes below are documented intentions, not placeholder pages. Do
+not add half-rendered routes that imply working mining or accounting.
 
 ## Route map
 
-| Route        | State                      | Rendering                   | Data source                                       | Auth     |
-| ------------ | -------------------------- | --------------------------- | ------------------------------------------------- | -------- |
-| `/`          | Implemented static landing | Prerendered at build        | None                                              | Public   |
-| `/login`     | Planned                    | Client form + server action | Pool API `/api/auth/*`                            | Public   |
-| `/register`  | Planned                    | Client form + server action | Pool API `/api/auth/*`                            | Public   |
-| `/dashboard` | Planned                    | SSR with client islands     | Pool API `/v1/me`, `/v1/public/*`                 | Required |
-| `/miners`    | Planned                    | SSR                         | Pool API `/v1/me/miners`                          | Required |
-| `/payouts`   | Planned                    | SSR                         | Pool API `/v1/me/payouts`                         | Required |
-| `/protocol`  | Planned static spec page   | Prerendered                 | Protocol repository                               | Public   |
-| `/status`    | Planned                    | SSR with short cache        | Pool API `/v1/public/pool`, `/healthz`, `/readyz` | Public   |
+| Route        | State                      | Rendering                 | Data source                            | Auth     |
+| ------------ | -------------------------- | ------------------------- | -------------------------------------- | -------- |
+| `/`          | Implemented static landing | Prerendered at build      | None                                   | Public   |
+| `/login`     | Implemented                | Client form               | Pool API `/api/auth/*`                 | Public   |
+| `/register`  | Implemented                | Client form               | Pool API `/api/auth/*`                 | Public   |
+| `/dashboard` | Implemented                | SSR guard + client island | Pool API `/api/auth/get-session`       | Required |
+| `/miners`    | Planned                    | SSR                       | Pool API `/v1/me/miners`               | Required |
+| `/payouts`   | Planned                    | SSR                       | Pool API `/v1/me/payouts`              | Required |
+| `/protocol`  | Planned static spec page   | Prerendered               | Protocol repository                    | Public   |
+| `/status`    | Planned                    | SSR with short cache      | Pool API `/v1/public/pool`, `/healthz` | Public   |
 
 Route paths are stable. The pool API owns the response schemas; the web must not invent fields.
 
 ## `/`
 
-The only page that ships in the scaffold. It states the product, links the repositories, explains
-the protocol/scoring/provider boundaries, and shows a **scaffold** status label. It must not show
+The public landing page. It states the product, links the repositories, explains the
+protocol/scoring/provider boundaries, and shows an **early access** status label. It must not show
 hashrate, miner counts, balances, uptime, or any live-looking number.
 
 Implemented in:
@@ -34,12 +35,15 @@ Implemented in:
 
 Purpose: username/password sign-in for the web session.
 
-- Form fields: `username`, `password`, Turnstile token.
-- Client: better-auth `signIn.username({ username, password })`.
-- Turnstile: render the widget with `PUBLIC_TURNSTILE_SITE_KEY`; pass the token in the
-  `x-captcha-response` header on the sign-in request. The pool verifies it with the secret.
-- Success: redirect to `/dashboard` (or a validated `redirectTo`).
-- Failure: one generic message for unknown user, wrong password, and captcha failure.
+- Implemented in `src/routes/login/+page.svelte`.
+- Form fields: `username`, `password`, and the Turnstile widget when a site key is configured.
+- Client: better-auth `signIn.username({ username, password })`; the username is normalized to
+  lowercase before submission.
+- Turnstile: the widget renders only with a non-empty `PUBLIC_TURNSTILE_SITE_KEY`; the token is
+  passed in the `x-captcha-response` header and reset after a failed submit.
+- Success: redirect to a validated `redirectTo`, defaulting to `/dashboard`.
+- Failure: one generic message for unknown user, wrong password, and captcha failure; network and
+  rate-limit failures get distinct copy.
 - No password reset in the first surface; the provider identity and pool login are separate.
 
 Must not prefill credentials, log passwords, or render a fake session.
@@ -48,14 +52,19 @@ Must not prefill credentials, log passwords, or render a fake session.
 
 Purpose: create a pool account with a username and password.
 
-- Form fields: `username`, `password`, `confirm password`, Turnstile token.
-- Client: better-auth `signUp.email` with `username`, `name`, `password`, and a synthetic email
-  `<username>@id.glyph-pool.invalid`. The synthetic address is never sent mail; `.invalid` is
-  reserved by RFC 2606.
-- The pool enforces username uniqueness and normalization; the web only shows the returned field
-  errors.
-- Turnstile token is required and forwarded the same way as `/login`.
-- Success: session cookie is set by the API host, redirect to `/dashboard`.
+- Implemented in `src/routes/register/+page.svelte`.
+- Form fields: `username`, `password`, `confirm password`, and the Turnstile widget when a site key
+  is configured.
+- Client: better-auth `signUp.email` with `username`, `displayUsername`, `name`, `password`, and a
+  synthetic email `<username>@id.glyph-pool.invalid`. The synthetic address is never sent mail;
+  `.invalid` is reserved by RFC 2606.
+- The pool enforces username uniqueness and normalization; the web validates length and allowed
+  characters immediately and otherwise shows the returned error.
+- Turnstile is optional and forwarded the same way as `/login`.
+- Success: the pool's sign-up `autoSignIn` sets the session cookie. With Turnstile enabled the
+  page confirms that session instead of replaying the consumed single-use token; without Turnstile
+  it also performs an explicit username sign-in. It redirects to `/dashboard` only once a session
+  exists.
 
 Document the synthetic email caveat in the UI copy and in [AUTH.md](AUTH.md). Do not ask for an
 email address.
@@ -64,13 +73,14 @@ email address.
 
 Purpose: the miner's landing view after sign-in.
 
-- Server load requires a session; unauthenticated requests redirect to `/login?redirectTo=/dashboard`.
-- Sources: pool API account/miner summary and public stats. No database access.
-- Panels: active miner sessions, current epoch phase (as reported by the pool), recent shares and
-  verdicts, accrued pending/payable balance, rig alerts.
-- Empty state: "No miners connected" with a link to `/miners` and miner documentation. Never
-  synthesize rows or zero-value charts.
-- All times are rendered through `src/lib/format` from Unix milliseconds/ISO in the API payload.
+- Implemented in `src/routes/dashboard/+page.server.ts` and `+page.svelte`.
+- Server load requires a session; unauthenticated requests redirect to
+  `/login?redirectTo=%2Fdashboard`. A pool API outage renders an explicit error, not a redirect.
+- Sources: only the pool API `/api/auth/get-session`. No database access.
+- Shows the authenticated username, session state, and a working sign-out action.
+- Empty state: mining, shares, balances, and epoch data are not implemented in this slice, so the
+  page says the pool is not connected. It never synthesizes rows or zero-value charts.
+- Panels for miner sessions, epoch phase, shares, and balances arrive with later slices.
 
 ## `/miners`
 
@@ -108,10 +118,10 @@ Purpose: the miner's landing view after sign-in.
 
 ## Shared shell
 
-All routes use `src/routes/+layout.svelte`: header, repository links, scaffold label, footer. The
-layout imports `src/app.css` once. Auth pages may hide the repository links but keep the brand and
-footer. Navigation to authenticated routes is hidden when no session exists; route guards are still
-enforced server-side.
+All routes use `src/routes/+layout.svelte`: header, repository links, session-aware account
+navigation, scaffold label, footer. The layout imports `src/app.css` once. The account navigation
+shows sign in/register when signed out and dashboard/sign out when signed in; it is a convenience,
+not a guard. Dashboard access is still enforced server-side.
 
 ## Error routes
 

@@ -1,7 +1,8 @@
 # Authentication
 
-Status: scaffold. No auth route, form, session guard, or client is implemented yet. The pool owns
-the better-auth server instance; this repository owns only the browser client and the guards.
+Status: implemented for the local auth vertical slice. The pool owns the better-auth server
+instance; this repository owns the browser client, the auth forms, and the server session guard.
+Mining sessions, payouts, and admin surfaces are still out of scope.
 
 ## Split of responsibility
 
@@ -40,19 +41,18 @@ betterAuth({
 The web does not duplicate these settings. If the API host or cookie domain changes, the web only
 needs `PUBLIC_API_BASE_URL` updated.
 
-## Client configuration (web, planned)
+## Client configuration (web)
 
-Target file: `src/lib/auth/client.ts`. It is not created in this scaffold; `src/lib/auth/.gitkeep`
-reserves the directory.
+`src/lib/auth/client.ts` creates the single shared client:
 
 ```ts
-import { createAuthClient } from 'better-auth/svelte';
-import { adminClient, usernameClient } from 'better-auth/client/plugins';
 import { PUBLIC_API_BASE_URL } from '$env/static/public';
+import { createAuthClient } from 'better-auth/svelte';
+import { usernameClient } from 'better-auth/client/plugins';
 
 export const authClient = createAuthClient({
   baseURL: PUBLIC_API_BASE_URL,
-  plugins: [usernameClient(), adminClient()],
+  plugins: [usernameClient()],
   fetchOptions: {
     credentials: 'include',
   },
@@ -60,13 +60,17 @@ export const authClient = createAuthClient({
 ```
 
 - `createAuthClient` comes from the Svelte integration, not the vanilla entry point.
-- `usernameClient()` must mirror the server's `displayUsername` setting. The pool's username plugin
-  is the source of truth; use the default unless the pool documents otherwise.
-- `adminClient()` is only needed if an admin surface is added. It does not grant access; the pool
-  enforces roles.
+- `usernameClient()` mirrors the pool's default `displayUsername` setting. The pool's username
+  plugin is the source of truth; use the default unless the pool documents otherwise.
 - There is no `bearerClient` or `captchaClient` plugin in better-auth 1.7. Bearer is a server
   plugin; captcha is a request header consumed by the server plugin.
 - Do not create a second client in a component. One module-level client is shared through imports.
+- `/login` and `/register` use this client; `src/routes/+layout.svelte` uses its `useSession()`
+  atom for the session-aware header. Username, password, and synthetic-email validation live in
+  `src/lib/auth/credentials.ts` with unit tests; error copy lives in `src/lib/auth/errors.ts`.
+- The forms mirror the pool's current policy for immediate feedback: usernames are normalized to
+  lowercase and limited to 3–24 characters of `[a-z0-9_]`, and passwords to 12–128 characters.
+  Reserved usernames and uniqueness are enforced by the pool; their errors are shown verbatim.
 
 ## Sign-in
 
@@ -85,6 +89,8 @@ await authClient.signIn.username({
   field failed.
 - On success the API returns `Set-Cookie`; the browser stores it because the request is credentialed.
 - Redirect only to a relative path that starts with a single `/`; reject `//host` and absolute URLs.
+  `safeRedirectPath` in `src/lib/auth/credentials.ts` enforces this, with `/dashboard` as the
+  fallback for `/login?redirectTo=…`.
 
 ## Registration and the synthetic email
 
@@ -106,7 +112,15 @@ await authClient.signUp.email({
 ```
 
 The pool derives or validates the same canonical address server-side; a client cannot register under
-an arbitrary email. Caveats:
+an arbitrary email. `/register` submits the username in normalized form, keeps the typed form as
+`displayUsername`, and then establishes the session:
+
+- With Turnstile enabled, the sign-up request consumes the single-use token and the pool's
+  `autoSignIn` issues the session cookie. The page confirms that session with `getSession()` rather
+  than replaying the spent token on `/sign-in/username`.
+- Without Turnstile, the page performs an explicit `signIn.username` after sign-up.
+
+Either way it redirects to `/dashboard` only after a session exists. Caveats:
 
 - `.invalid` is reserved by RFC 2606 and can never receive mail.
 - No verification email is sent, and password reset by email is impossible. Recovery is an
@@ -119,22 +133,21 @@ an arbitrary email. Caveats:
 
 ## Session validation
 
-Server loads forward the incoming `cookie` header to the pool:
+`src/routes/dashboard/+page.server.ts` forwards the incoming `cookie` header to the pool:
 
 ```ts
 const response = await fetch(`${PUBLIC_API_BASE_URL}/api/auth/get-session`, {
   headers: { cookie: request.headers.get('cookie') ?? '' },
   signal: AbortSignal.timeout(5_000),
 });
-const session = response.ok ? await response.json() : null;
-if (!session) redirect(303, `/login?redirectTo=${encodeURIComponent(url.pathname)}`);
 ```
 
-- `GET /api/auth/get-session` returns the session or `null`; treat a `500` as unavailable, not as
-  logged out, to avoid a redirect loop during an API outage.
-- Guards live in `+layout.server.ts` or `+page.server.ts`. Client-side hiding of navigation is not a
-  guard.
-- `src/lib/auth/guard.ts` is the planned shared helper. Keep the redirect sanitizer there.
+- `GET /api/auth/get-session` returns the session or `null`; the dashboard redirects to
+  `/login?redirectTo=%2Fdashboard` when either one is absent.
+- A network failure, timeout, or non-`2xx`/`401`/`403` response is rendered as an explicit pool API
+  error. An outage never looks like a successful logout and does not silently redirect.
+- The guard is server-side. The session-aware header is a convenience; hiding navigation is not
+  authorization.
 - Never decode or verify the session cookie in the web process; the pool owns session records and
   signing.
 
@@ -165,11 +178,16 @@ for miners is handled by the TUI, not by this site.
 
 - Site key: `PUBLIC_TURNSTILE_SITE_KEY` (safe to expose).
 - Secret: `TURNSTILE_SECRET_KEY` in the pool only.
-- Widget is required on `/login` and `/register`. Render it explicitly; do not auto-solve.
-- Token lifetime is single-use and short; reset the widget after any failed submit.
-- Forward the token as `x-captcha-response`. The pool's captcha plugin validates it before the auth
-  handler runs.
-- CSP must allow `https://challenges.cloudflare.com` for script, frame, and connect sources.
+- The widget renders on `/login` and `/register` only when `PUBLIC_TURNSTILE_SITE_KEY` is non-empty.
+  With no site key, the forms submit no captcha header; the pool only enables its captcha plugin
+  when it has a secret. There is no placeholder or auto-solved widget.
+- `src/lib/components/Turnstile.svelte` loads Cloudflare's explicit-render script once and mounts
+  the widget with the dark theme. It is reset after any failed submit so the next attempt gets a
+  fresh token.
+- Token lifetime is single-use and short; forward it as `x-captcha-response`. The pool's captcha
+  plugin validates it before the auth handler runs.
+- CSP must allow `https://challenges.cloudflare.com` for script, frame, and connect sources when a
+  CSP is added.
 - Local development may use Cloudflare's published test keys; production keys are deployment
   secrets and do not belong in this repository.
 
