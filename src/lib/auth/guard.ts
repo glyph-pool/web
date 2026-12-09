@@ -1,4 +1,5 @@
 import { error, redirect } from '@sveltejs/kit';
+import { env } from '$env/dynamic/private';
 import { PUBLIC_API_BASE_URL } from '$env/static/public';
 import type { authClient } from './client';
 
@@ -22,10 +23,11 @@ export async function requirePoolSession(
   returnPath: string,
 ): Promise<SessionLookup> {
   const cookie = request.headers.get('cookie') ?? '';
+  const apiOrigin = env.API_ORIGIN?.trim() || PUBLIC_API_BASE_URL;
 
   let response: Response;
   try {
-    response = await fetch(`${PUBLIC_API_BASE_URL}/api/auth/get-session`, {
+    response = await fetch(`${apiOrigin}/api/auth/get-session`, {
       headers: cookie ? { cookie } : {},
       signal: AbortSignal.timeout(5_000),
     });
