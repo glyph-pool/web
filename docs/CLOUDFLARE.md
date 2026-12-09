@@ -1,34 +1,36 @@
 # Cloudflare deployment
 
-Status: scaffold. The default build is adapter-node for Docker behind Cloudflare Tunnel. The
-Cloudflare Workers build is optional and already wired; no deployment credentials live in this
+Status: scaffold. Production web is a Cloudflare Worker. The adapter-node build is retained for
+local Docker Compose and production-mode smoke tests only; no deployment credentials live in this
 repository.
 
 ## Deployment paths
 
 | Path                    | Adapter                        | Runtime                         | Use                                             |
 | ----------------------- | ------------------------------ | ------------------------------- | ----------------------------------------------- |
-| Docker + Tunnel         | `@sveltejs/adapter-node`       | Bun, port 3000, `infra` compose | Canonical production                            |
-| Workers + static assets | `@sveltejs/adapter-cloudflare` | Cloudflare Workers              | Optional edge-only web                          |
+| Workers + static assets | `@sveltejs/adapter-cloudflare` | Cloudflare Workers              | Canonical production                            |
+| Docker + Node           | `@sveltejs/adapter-node`       | Bun, port 3000, `infra` compose | Local and smoke-test fallback                   |
 | Pages                   | `@sveltejs/adapter-cloudflare` | Pages Functions                 | Optional; verify adapter output before adopting |
 
-The pool API, WebSocket gateway, PostgreSQL, Redis, and scorer never run on Workers. Workers is only
-a hosting option for this static/SSR web front end.
+The web Worker serves only the SvelteKit front end. The pool API/WebSocket gateway has its own
+Workers + Durable Objects deployment; PostgreSQL, the scorer, and the payout signer do not run on
+the web Worker.
 
 ## Build selection
 
 `src/svelte.config.js` selects the adapter at build time:
 
 ```sh
-# Default: adapter-node, output in build/
+# Default: adapter-cloudflare, output in .svelte-kit/cloudflare/
 bun run build
 
-# Optional: adapter-cloudflare, output in .svelte-kit/cloudflare/
-bun run build:cloudflare
+# Local Docker / Node smoke test, output in build/
+bun run build:node
 ```
 
-`build:cloudflare` sets `ADAPTER=cloudflare`, which imports `@sveltejs/adapter-cloudflare` and emits
-`.svelte-kit/cloudflare/_worker.js` plus static assets. `PUBLIC_*` variables are inlined at build
+`build` sets `ADAPTER=cloudflare`, which imports `@sveltejs/adapter-cloudflare` and emits
+`.svelte-kit/cloudflare/_worker.js` plus static assets. `build:node` selects adapter-node for the
+local Docker image. `PUBLIC_*` variables are inlined at build
 time; set them in the build environment (CI or local shell), not only in the Workers runtime.
 
 ## Workers

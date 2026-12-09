@@ -13,7 +13,7 @@ repository.
 - SvelteKit 2 + Svelte 5 (runes), TypeScript strict
 - Tailwind CSS 4 via `@tailwindcss/vite`
 - Fontsource: Space Grotesk, Geist, Geist Mono
-- `@sveltejs/adapter-node` for Docker; `@sveltejs/adapter-cloudflare` behind `ADAPTER=cloudflare`
+- `@sveltejs/adapter-cloudflare` for production; `@sveltejs/adapter-node` behind `ADAPTER=node` for Docker
 - Biome 2, Vitest 3, commitlint + lefthook
 - better-auth 1.7 as a client dependency for future auth pages
 
@@ -57,14 +57,14 @@ Empty `src/lib/*` directories carry `.gitkeep` so the intended structure survive
 ```sh
 bun install              # install dependencies
 bun run dev              # http://localhost:3000
-bun run build            # adapter-node output in build/
-bun run preview          # preview the production build
-bun run start            # run build/index.js (after build)
+bun run build            # adapter-cloudflare output in .svelte-kit/cloudflare/
+bun run build:node       # adapter-node output in build/ (Docker)
+bun run preview          # preview the Node build
+bun run start            # run build/index.js (after build:node)
 bun run check            # svelte-check
 bun run lint             # biome check .
 bun run lint:fix         # biome check --write .
 bun run test             # vitest run (no tests yet)
-bun run build:cloudflare # adapter-cloudflare output in .svelte-kit/cloudflare
 ```
 
 Git hooks are not installed automatically. Run `bunx lefthook install` once after the repository is
@@ -82,15 +82,15 @@ Copy `.env.example` to `.env` for local development.
 | `ORIGIN`                    | Production | Server | adapter-node public origin                               |
 | `PORT`                      | No         | Server | Listen port, default `3000`                              |
 | `HOST`                      | No         | Server | Listen host, default `0.0.0.0`                           |
-| `ADAPTER`                   | No         | Build  | `cloudflare` selects the Workers adapter                 |
+| `ADAPTER`                   | No         | Build  | `node` selects the Docker adapter; default is Workers    |
 
 `PUBLIC_*` values are compiled into the client bundle. Never put a secret behind that prefix.
 
 ## Docker
 
 The multi-stage Dockerfile builds with Bun and runs the adapter-node server as a non-root user on
-port 3000, with a healthcheck against `/`. Compose and Tunnel configuration live in
-`glyph-pool/infra` and reference this directory as a build context.
+port 3000, with a healthcheck against `/`. Compose configuration lives in `glyph-pool/infra` and
+references this directory as a build context.
 
 ```sh
 docker build -t glyph-pool-web \
@@ -107,8 +107,8 @@ pass a secret as a build arg; Docker build history retains it. Runtime configura
 
 ## Cloudflare
 
-The canonical deployment is the Docker image behind Cloudflare Tunnel. An optional Workers build is
-wired through `wrangler.jsonc`:
+The canonical deployment is the Cloudflare Worker. The Docker image is for local Compose and
+production-mode smoke tests. Workers configuration lives in `wrangler.jsonc`:
 
 ```sh
 bun run build:cloudflare
