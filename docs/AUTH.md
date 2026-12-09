@@ -33,13 +33,14 @@ betterAuth({
     username(),
     bearer(),
     admin(),
-    captcha({ provider: 'cloudflare-turnstile', secretKey: TURNSTILE_SECRET_KEY }),
+    // Browser sign-up only; TUI sign-in must not require a browser challenge.
+    captcha({ provider: 'cloudflare-turnstile', endpoints: ['/sign-up/email'], secretKey: TURNSTILE_SECRET_KEY }),
   ],
 });
 ```
 
-The web does not duplicate these settings. If the API host or cookie domain changes, the web only
-needs `PUBLIC_API_BASE_URL` updated.
+The web does not duplicate these settings. If the API host or cookie domain changes, update the
+server-only `API_ORIGIN`; `PUBLIC_API_BASE_URL` stays the same-origin web URL.
 
 ## Client configuration (web)
 
@@ -59,6 +60,8 @@ export const authClient = createAuthClient({
 });
 ```
 
+- Browser auth uses same-origin `/api/*`; `PUBLIC_API_BASE_URL` is `https://pool.glyphq.org` in
+  production. The web Worker proxies to `API_ORIGIN`; server guards call `API_ORIGIN` directly.
 - `createAuthClient` comes from the Svelte integration, not the vanilla entry point.
 - `usernameClient()` mirrors the pool's default `displayUsername` setting. The pool's username
   plugin is the source of truth; use the default unless the pool documents otherwise.
@@ -129,7 +132,7 @@ Either way it redirects to `/dashboard` only after a session exists. Caveats:
 `src/routes/dashboard/+page.server.ts` forwards the incoming `cookie` header to the pool:
 
 ```ts
-const response = await fetch(`${PUBLIC_API_BASE_URL}/api/auth/get-session`, {
+const response = await fetch(`${env.API_ORIGIN}/api/auth/get-session`, {
   headers: { cookie: request.headers.get('cookie') ?? '' },
   signal: AbortSignal.timeout(5_000),
 });

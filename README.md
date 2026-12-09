@@ -19,8 +19,8 @@ and no mining flows in this repository.
 
 ## Boundaries
 
-- The browser and server loads talk only to the pool HTTP API (`PUBLIC_API_BASE_URL`). No database,
-  Redis, scorer, mining provider, or Qubic node access.
+- Browser auth calls same-origin `/api/*`; the web Worker proxies to `API_ORIGIN`. Server loads call
+  the pool API directly. No database, Redis, scorer, mining provider, or Qubic node access.
 - No wallet keys, seed phrases, provider tokens, or Turnstile secrets in this repo.
 - The protocol is a specification in `glyph-pool/protocol`, not an npm package.
 - Public read-only network data arrives through the pool; the web does not call the Glyph API
@@ -77,7 +77,8 @@ Copy `.env.example` to `.env` for local development.
 
 | Variable                    | Required   | Scope  | Purpose                                                  |
 | --------------------------- | ---------- | ------ | -------------------------------------------------------- |
-| `PUBLIC_API_BASE_URL`       | Yes        | Public | Pool HTTP API origin, e.g. `https://api.pool.glyphq.org` |
+| `PUBLIC_API_BASE_URL`       | Yes        | Public | Same-origin browser base, `https://pool.glyphq.org`      |
+| `API_ORIGIN`                | Yes        | Server | Private pool API origin for the `/api/*` proxy             |
 | `PUBLIC_TURNSTILE_SITE_KEY` | Auth pages | Public | Cloudflare Turnstile site key                            |
 | `ORIGIN`                    | Production | Server | adapter-node public origin                               |
 | `PORT`                      | No         | Server | Listen port, default `3000`                              |
@@ -94,10 +95,11 @@ references this directory as a build context.
 
 ```sh
 docker build -t glyph-pool-web \
-  --build-arg PUBLIC_API_BASE_URL=https://api.pool.glyphq.org \
+  --build-arg PUBLIC_API_BASE_URL=http://localhost:3000 \
   .
 docker run --rm -p 3000:3000 \
   -e ORIGIN=http://localhost:3000 \
+  -e API_ORIGIN=http://host.docker.internal:4000 \
   glyph-pool-web
 ```
 

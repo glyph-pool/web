@@ -12,9 +12,10 @@ repository.
 | Docker + Node           | `@sveltejs/adapter-node`       | Bun, port 3000, `infra` compose | Local and smoke-test fallback                   |
 | Pages                   | `@sveltejs/adapter-cloudflare` | Pages Functions                 | Optional; verify adapter output before adopting |
 
-The web Worker serves only the SvelteKit front end. The pool API/WebSocket gateway has its own
-Workers + Durable Objects deployment; PostgreSQL, the scorer, and the payout signer do not run on
-the web Worker.
+The web Worker serves the SvelteKit front end and a same-origin `/api/*` proxy to `API_ORIGIN`.
+Browser auth therefore does not depend on API DNS or CORS. The pool API is currently the Bun/Hono
+service on the origin VPS behind Cloudflare Tunnel; Worker + Durable Objects is the target migration.
+PostgreSQL, the scorer, and the payout signer do not run on the web Worker.
 
 ## Build selection
 
@@ -73,7 +74,8 @@ Workers with static assets is the supported path in this scaffold.
 
 | Variable                    | Where                | Notes                                         |
 | --------------------------- | -------------------- | --------------------------------------------- |
-| `PUBLIC_API_BASE_URL`       | Build env            | Inlined into the client and server bundle     |
+| `PUBLIC_API_BASE_URL`       | Build env            | Same origin, `https://pool.glyphq.org`         |
+| `API_ORIGIN`                | Worker var           | Private API origin, `https://api.pool.glyphq.org` |
 | `PUBLIC_TURNSTILE_SITE_KEY` | Build env            | Public site key                               |
 | `ORIGIN`                    | adapter-node runtime | Public origin, e.g. `https://pool.glyphq.org` |
 | `PORT`, `HOST`              | adapter-node runtime | Defaults `3000`, `0.0.0.0`                    |

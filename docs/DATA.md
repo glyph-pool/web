@@ -5,17 +5,17 @@ what the web is allowed to know.
 
 ## Hard rules
 
-1. The web talks only to the pool HTTP API at `PUBLIC_API_BASE_URL`
-   (`https://api.pool.glyphq.org`). It never connects to PostgreSQL, Redis, the scorer, the mining
-   provider, or a Qubic node.
+1. Browser calls go to same-origin `/api/*`; the SvelteKit Worker proxies them to the pool API at
+   `API_ORIGIN` (`https://api.pool.glyphq.org`). Server loads call `API_ORIGIN` directly. The web
+   never connects to PostgreSQL, Redis, the scorer, the mining provider, or a Qubic node.
 2. Read-only Qubic network data arrives through the pool API. The web does not call
    `GLYPH_API_URL` directly and has no Glyph API URL in its environment.
 3. No wallet keys, seed phrases, provider tokens, Turnstile secrets, database URLs, or R2
    credentials exist in this repository or in browser bundles. The only public secrets-adjacent
    value is the Turnstile **site** key, which is designed to be public.
 4. Loads that require a session are `+page.server.ts` loads or form actions. Browser `fetch` is
-   limited to the better-auth client (`/api/auth/*`), which needs the browser to receive the
-   `Set-Cookie` response.
+   limited to the same-origin `/api/auth/*` proxy. The pool issues `Set-Cookie`; the proxy forwards it
+   unchanged and the browser keeps it HttpOnly.
 5. Mutations go through SvelteKit form actions or POST handlers so the cookie stays HttpOnly; the
    browser never reads a session token.
 
@@ -38,7 +38,7 @@ schemas as returned and fail closed on unknown shapes rather than guessing field
 | `GET`  | `/v1/me/shares`              | `/dashboard`            | Session            | `no-store`            |
 | `GET`  | `/v1/me/credits`             | `/dashboard`            | Session            | `no-store`            |
 | `GET`  | `/v1/me/payouts`             | `/payouts`              | Session            | `no-store`            |
-| `POST` | `/api/auth/sign-in/username` | `/login`                | Public + Turnstile | `no-store`            |
+| `POST` | `/api/auth/sign-in/username` | `/login`                | Public, rate-limited | `no-store`            |
 | `POST` | `/api/auth/sign-up/email`    | `/register`             | Public + Turnstile | `no-store`            |
 | `POST` | `/api/auth/sign-out`         | dashboard shell         | Session            | `no-store`            |
 
@@ -61,12 +61,12 @@ The first request omits `cursor`; the next request passes the previous `nextCurs
 ```ts
 // src/routes/dashboard/+page.server.ts (planned)
 import { error, redirect } from '@sveltejs/kit';
-import { PUBLIC_API_BASE_URL } from '$env/static/public';
+import { env } from '$env/dynamic/private';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ fetch, request, setHeaders }) => {
   const cookie = request.headers.get('cookie') ?? '';
-  const response = await fetch(`${PUBLIC_API_BASE_URL}/v1/me`, {
+  const response = await fetch(`${env.API_ORIGIN}/v1/me`, {
     headers: { cookie, accept: 'application/json' },
     signal: AbortSignal.timeout(5_000),
   });
@@ -123,7 +123,8 @@ Rules for the implementation:
 
 | Variable                    | Scope  | Purpose                                                       |
 | --------------------------- | ------ | ------------------------------------------------------------- |
-| `PUBLIC_API_BASE_URL`       | Public | Pool HTTP API origin used by server loads and the auth client |
+| `PUBLIC_API_BASE_URL`       | Public | Same-origin browser base, `https://pool.glyphq.org`           |
+| `API_ORIGIN`                | Server | Private pool API origin behind the `/api/*` proxy              |
 | `PUBLIC_TURNSTILE_SITE_KEY` | Public | Turnstile widget site key                                     |
 | `ORIGIN`                    | Server | Adapter-node origin for redirects/CSRF                        |
 | `PORT`, `HOST`              | Server | Adapter-node listen address (defaults 3000 / 0.0.0.0)         |
