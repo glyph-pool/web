@@ -1,0 +1,131 @@
+# Glyph Pool web
+
+Public web front end for Glyph Pool, a community mining pool for Qubic L1.
+
+Status: **scaffold**. The landing page builds and renders. Authentication, dashboards, miners,
+payouts, protocol docs, and status pages are specified in [`docs/PAGES.md`](docs/PAGES.md) but are
+not implemented. There are no live metrics, no fake data, and no mining or auth flows in this
+repository.
+
+## Stack
+
+- Bun 1.4.x
+- SvelteKit 2 + Svelte 5 (runes), TypeScript strict
+- Tailwind CSS 4 via `@tailwindcss/vite`
+- Fontsource: Space Grotesk, Geist, Geist Mono
+- `@sveltejs/adapter-node` for Docker; `@sveltejs/adapter-cloudflare` behind `ADAPTER=cloudflare`
+- Biome 2, Vitest 3, commitlint + lefthook
+- better-auth 1.7 as a client dependency for future auth pages
+
+## Boundaries
+
+- The browser and server loads talk only to the pool HTTP API (`PUBLIC_API_BASE_URL`). No database,
+  Redis, scorer, mining provider, or Qubic node access.
+- No wallet keys, seed phrases, provider tokens, or Turnstile secrets in this repo.
+- The protocol is a specification in `glyph-pool/protocol`, not an npm package.
+- Public read-only network data arrives through the pool; the web does not call the Glyph API
+  directly.
+
+## Layout
+
+```text
+src/
+  app.css                 Tailwind 4 theme, base styles, corner-frame utilities
+  app.html                Document shell
+  app.d.ts                App namespace types
+  lib/
+    api/                  Pool API client (empty)
+    auth/                 better-auth client and guards (empty)
+    components/           Shared Svelte components (empty)
+    config/               Runtime/config helpers (empty)
+    format/               Number, time, hash formatting (empty)
+    stores/               Client state (empty)
+  routes/
+    +layout.svelte        Header, main slot, footer
+    +page.svelte          Landing page
+static/
+  brand/                  Pickaxe mark, dark, light, and solid variants
+  favicon*                Pickaxe favicon and touch icons
+  manifest.webmanifest    Web app manifest
+docs/                     Pages, design, data, auth, Cloudflare decisions
+```
+
+Empty `src/lib/*` directories carry `.gitkeep` so the intended structure survives the first commit.
+
+## Commands
+
+```sh
+bun install              # install dependencies
+bun run dev              # http://localhost:3000
+bun run build            # adapter-node output in build/
+bun run preview          # preview the production build
+bun run start            # run build/index.js (after build)
+bun run check            # svelte-check
+bun run lint             # biome check .
+bun run lint:fix         # biome check --write .
+bun run test             # vitest run (no tests yet)
+bun run build:cloudflare # adapter-cloudflare output in .svelte-kit/cloudflare
+```
+
+Git hooks are not installed automatically. Run `bunx lefthook install` once after the repository is
+initialized. Commit messages follow `action(scope): lowercase subject` and are checked by
+commitlint.
+
+## Environment
+
+Copy `.env.example` to `.env` for local development.
+
+| Variable                    | Required   | Scope  | Purpose                                                  |
+| --------------------------- | ---------- | ------ | -------------------------------------------------------- |
+| `PUBLIC_API_BASE_URL`       | Yes        | Public | Pool HTTP API origin, e.g. `https://api.pool.glyphq.org` |
+| `PUBLIC_TURNSTILE_SITE_KEY` | Auth pages | Public | Cloudflare Turnstile site key                            |
+| `ORIGIN`                    | Production | Server | adapter-node public origin                               |
+| `PORT`                      | No         | Server | Listen port, default `3000`                              |
+| `HOST`                      | No         | Server | Listen host, default `0.0.0.0`                           |
+| `ADAPTER`                   | No         | Build  | `cloudflare` selects the Workers adapter                 |
+
+`PUBLIC_*` values are compiled into the client bundle. Never put a secret behind that prefix.
+
+## Docker
+
+The multi-stage Dockerfile builds with Bun and runs the adapter-node server as a non-root user on
+port 3000, with a healthcheck against `/`. Compose and Tunnel configuration live in
+`glyph-pool/infra` and reference this directory as a build context.
+
+```sh
+docker build -t glyph-pool-web \
+  --build-arg PUBLIC_API_BASE_URL=https://api.pool.glyphq.org \
+  .
+docker run --rm -p 3000:3000 \
+  -e ORIGIN=http://localhost:3000 \
+  glyph-pool-web
+```
+
+`PUBLIC_*` values are compiled into the bundle, so they are build args, not runtime secrets. Never
+pass a secret as a build arg; Docker build history retains it. Runtime configuration is limited to
+`ORIGIN`, `PORT`, and `HOST` for adapter-node.
+
+## Cloudflare
+
+The canonical deployment is the Docker image behind Cloudflare Tunnel. An optional Workers build is
+wired through `wrangler.jsonc`:
+
+```sh
+bun run build:cloudflare
+bunx wrangler deploy
+```
+
+Cookie domain, cache rules, WAF/rate limits, Turnstile, R2, and Tunnel are documented in
+[`docs/CLOUDFLARE.md`](docs/CLOUDFLARE.md).
+
+## Documentation
+
+- [`docs/PAGES.md`](docs/PAGES.md) — route map and page responsibilities
+- [`docs/DESIGN.md`](docs/DESIGN.md) — graphite brand system, tokens, typography, frames
+- [`docs/DATA.md`](docs/DATA.md) — pool API access, server loads, caching
+- [`docs/AUTH.md`](docs/AUTH.md) — better-auth client, cookies vs bearer, synthetic email
+- [`docs/CLOUDFLARE.md`](docs/CLOUDFLARE.md) — Workers/Pages, cache, WAF, R2, Tunnel
+
+## License
+
+Apache-2.0. See [`LICENSE`](LICENSE).

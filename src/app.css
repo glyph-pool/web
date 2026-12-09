@@ -1,0 +1,93 @@
+@import "tailwindcss";
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+@theme {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk Variable", "Geist Variable", ui-sans-serif, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, "SFMono-Regular", monospace;
+
+  --color-ink-950: #08080a;
+  --color-ink-900: #0d0d10;
+  --color-ink-800: #141418;
+  --color-ink-700: #1d1d22;
+  --color-bone-50: #f4f3ef;
+  --color-bone-100: #e8e6e0;
+  --color-bone-300: #b9b6ae;
+  --color-bone-500: #84817a;
+  --color-line: #26262c;
+  --color-line-strong: #3a3a42;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-ink-950);
+    color-scheme: dark;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv01";
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: var(--color-bone-50);
+    color: var(--color-ink-950);
+  }
+
+  :focus-visible {
+    outline: 1px solid var(--color-bone-50);
+    outline-offset: 3px;
+  }
+}
+
+/* Corner-only frame used across the brand system. */
+@utility corner-frame {
+  --frame-color: var(--color-line-strong);
+  --frame-length: 0.875rem;
+
+  background-image:
+    linear-gradient(var(--frame-color), var(--frame-color)),
+    linear-gradient(var(--frame-color), var(--frame-color)),
+    linear-gradient(var(--frame-color), var(--frame-color)),
+    linear-gradient(var(--frame-color), var(--frame-color)),
+    linear-gradient(var(--frame-color), var(--frame-color)),
+    linear-gradient(var(--frame-color), var(--frame-color)),
+    linear-gradient(var(--frame-color), var(--frame-color)),
+    linear-gradient(var(--frame-color), var(--frame-color));
+  background-position:
+    top left,
+    top left,
+    top right,
+    top right,
+    bottom left,
+    bottom left,
+    bottom right,
+    bottom right;
+  background-size:
+    var(--frame-length) 1px,
+    1px var(--frame-length),
+    var(--frame-length) 1px,
+    1px var(--frame-length),
+    var(--frame-length) 1px,
+    1px var(--frame-length),
+    var(--frame-length) 1px,
+    1px var(--frame-length);
+  background-repeat: no-repeat;
+}
+
+@utility hairline {
+  border: 1px solid var(--color-line);
+}
+
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--color-bone-500);
+}
