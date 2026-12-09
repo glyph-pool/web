@@ -1,13 +1,12 @@
 import { usernameClient } from 'better-auth/client/plugins';
 import { createAuthClient } from 'better-auth/svelte';
-import { PUBLIC_API_BASE_URL } from '$env/static/public';
 
 /**
- * One shared better-auth browser client. Every request is credentialed so the
- * pool can set and receive its HttpOnly session cookie.
+ * One shared better-auth browser client. Requests are same-origin: the SvelteKit
+ * `/api/*` route proxies auth and `/v1` traffic to `API_ORIGIN`, so cookies are
+ * host-only and no cross-origin CORS or cookie-domain configuration is needed.
  */
 export const authClient = createAuthClient({
-  baseURL: PUBLIC_API_BASE_URL,
   plugins: [usernameClient()],
   fetchOptions: {
     credentials: 'include',

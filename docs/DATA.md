@@ -6,15 +6,16 @@ what the web is allowed to know.
 ## Hard rules
 
 1. Browser calls go to same-origin `/api/*`; the SvelteKit Worker proxies them to the pool API at
-   `API_ORIGIN` (`https://api.pool.glyphq.org`). Server loads call `API_ORIGIN` directly. The web
+   `API_ORIGIN` (`https://api.pool.glyphq.org`). Auth paths stay `/api/auth/*`; resource paths are
+   unwrapped, so `/api/v1/*` reaches the pool as `/v1/*`. Server loads call `API_ORIGIN` directly. The web
    never connects to PostgreSQL, Redis, the scorer, the mining provider, or a Qubic node.
 2. Read-only Qubic network data arrives through the pool API. The web does not call
    `GLYPH_API_URL` directly and has no Glyph API URL in its environment.
 3. No wallet keys, seed phrases, provider tokens, Turnstile secrets, database URLs, or R2
    credentials exist in this repository or in browser bundles. The only public secrets-adjacent
    value is the Turnstile **site** key, which is designed to be public.
-4. Loads that require a session are `+page.server.ts` loads or form actions. Browser `fetch` is
-   limited to the same-origin `/api/auth/*` proxy. The pool issues `Set-Cookie`; the proxy forwards it
+4. Loads that require a session use the app layout server load; browser `fetch` is limited to the
+   same-origin `/api/*` proxy. The pool issues `Set-Cookie`; the proxy forwards it
    unchanged and the browser keeps it HttpOnly.
 5. Mutations go through SvelteKit form actions or POST handlers so the cookie stays HttpOnly; the
    browser never reads a session token.
@@ -26,13 +27,13 @@ schemas as returned and fail closed on unknown shapes rather than guessing field
 
 | Method | Path                         | Used by                 | Auth                 | Cache                 |
 | ------ | ---------------------------- | ----------------------- | -------------------- | --------------------- |
-| `GET`  | `/v1/public/pool`            | `/dashboard`, `/status` | Public               | `s-maxage=30`, SWR 60 |
+| `GET`  | `/v1/public/status`          | app + marketing shells  | Public               | `no-store`            |
 | `GET`  | `/v1/public/stats`           | `/dashboard`            | Public               | `s-maxage=30`, SWR 60 |
 | `GET`  | `/v1/public/epochs`          | `/dashboard`            | Public               | `s-maxage=30`, SWR 60 |
 | `GET`  | `/v1/public/leaderboard`     | `/dashboard`            | Public               | `s-maxage=30`, SWR 60 |
 | `GET`  | `/healthz`                   | `/status`               | Public               | `s-maxage=15`         |
-| `GET`  | `/readyz`                    | `/status`               | Public               | `s-maxage=15`         |
-| `GET`  | `/api/auth/get-session`      | session guard           | Cookie or bearer     | `no-store`            |
+| `GET`  | `/readyz`                    | `/status` (planned)     | Public               | `s-maxage=15`         |
+| `GET`  | `/api/auth/get-session`      | session guard           | Session cookie       | `no-store`            |
 | `GET`  | `/v1/me`                     | `/dashboard`            | Session              | `no-store`            |
 | `GET`  | `/v1/me/miners`              | `/dashboard`, `/miners` | Session              | `no-store`            |
 | `GET`  | `/v1/me/shares`              | `/dashboard`            | Session              | `no-store`            |
@@ -94,8 +95,9 @@ Rules for the implementation:
 
 ## Public stats caching
 
-- `/v1/public/pool`, `/v1/public/stats`, and `/v1/public/epochs` are the only cacheable pool
-  responses. `/healthz` and `/readyz` use a separate 15s rule.
+- `/v1/public/status` is read by the shell status component. Public stats/epochs are the only cacheable pool
+  responses. `/healthz` uses a separate 15s rule; `/readyz` gets the same rule when it is
+  implemented (it is not implemented today).
 - Target TTLs: public pool data 30s at the edge with 60s stale-while-revalidate; health checks 15s.
 - Responses must not vary by cookie. If the pool returns `Vary: Cookie`, the web treats the
   response as uncacheable.
@@ -106,8 +108,8 @@ Rules for the implementation:
 ## Session guards
 
 - `src/routes/dashboard`, `/miners`, and `/payouts` each require a session in their server load.
-- A shared `src/lib/auth/guard.ts` helper is planned: forward the cookie to
-  `/api/auth/get-session`, return the session or redirect. It is not implemented yet.
+- `src/lib/auth/guard.ts` forwards the cookie to `API_ORIGIN/api/auth/get-session`, returns the
+  session, or redirects to `/login`. The web never decodes the cookie.
 - Client-side hiding of links is presentation only; server loads enforce access.
 - On `403` for a resource owned by another account, return 404 to avoid enumeration.
 
@@ -123,7 +125,6 @@ Rules for the implementation:
 
 | Variable                    | Scope  | Purpose                                               |
 | --------------------------- | ------ | ----------------------------------------------------- |
-| `PUBLIC_API_BASE_URL`       | Public | Same-origin browser base, `https://pool.glyphq.org`   |
 | `API_ORIGIN`                | Server | Private pool API origin behind the `/api/*` proxy     |
 | `PUBLIC_TURNSTILE_SITE_KEY` | Public | Turnstile widget site key                             |
 | `ORIGIN`                    | Server | Adapter-node origin for redirects/CSRF                |

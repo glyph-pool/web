@@ -1,207 +1,154 @@
 # Authentication
 
-Status: implemented for the local auth vertical slice. The pool owns the better-auth server
-instance; this repository owns the browser client, the auth forms, and the server session guard.
-Mining sessions, payouts, and admin surfaces are still out of scope.
+Status: implemented for the browser auth slice. The pool owns the better-auth server instance; this
+repository owns the browser client, the auth forms, the server session guard, and the same-origin
+`/api/*` proxy. Mining uses rig tokens and does not involve this repository.
 
 ## Split of responsibility
 
-| Concern                                                            | Owner                 |
-| ------------------------------------------------------------------ | --------------------- |
-| User records, password hashing, sessions                           | `pool` (better-auth)  |
-| Cookie issuance, bearer plugin, admin plugin, captcha verification | `pool`                |
-| Browser client, login/register UI, session-aware loads             | `web`                 |
-| TUI token storage                                                  | `miner` (Bun secrets) |
+| Concern                                  | Owner                |
+| ---------------------------------------- | -------------------- |
+| User records, password hashing, sessions | `pool` (better-auth) |
+| Cookie issuance, admin plugin, captcha   | `pool`               |
+| Browser client, login/register UI, guard | `web`                |
+| `/api/*` same-origin proxy               | `web`                |
 
 The web has no `BETTER_AUTH_SECRET`, no database URL, and no session table. It never imports the
 better-auth server API.
 
-## Server configuration (pool, for reference)
+## One topology
 
-The pool is expected to configure:
-
-```ts
-betterAuth({
-  baseURL: 'https://api.pool.glyphq.org',
-  trustedOrigins: ['https://pool.glyphq.org'],
-  advanced: {
-    cookiePrefix: 'glyph',
-    // Empty in local development; `.pool.glyphq.org` in production.
-    crossSubDomainCookies: { enabled: true, domain: '.pool.glyphq.org' },
-  },
-  plugins: [
-    username(),
-    bearer(),
-    admin(),
-    // Browser sign-up only; TUI sign-in must not require a browser challenge.
-    captcha({
-      provider: 'cloudflare-turnstile',
-      endpoints: ['/sign-up/email'],
-      secretKey: TURNSTILE_SECRET_KEY,
-    }),
-  ],
-});
+```
+browser -> https://pool.glyphq.org/api/*
+             |  SvelteKit route proxies server-side
+             v
+         API_ORIGIN (https://api.pool.glyphq.org)
+             /api/auth/*  -> unchanged (better-auth)
+             /api/v1/*    -> /v1/*
 ```
 
-The web does not duplicate these settings. If the API host or cookie domain changes, update the
-server-only `API_ORIGIN`; `PUBLIC_API_BASE_URL` stays the same-origin web URL.
+- The browser auth client is same-origin. It has no `baseURL` override, so better-auth resolves the
+  current window origin and posts to `/api/auth/*`.
+- `API_ORIGIN` is server-only. Do not expose it under a `PUBLIC_` name.
+- There is no cross-origin cookie dependency. The session cookie is host-only for the web origin.
+  `cookieCache` is a pool concern; the browser still never reads the HttpOnly cookie.
+- Server loads call `API_ORIGIN` directly with the forwarded `cookie` header.
+- The proxy strips `set-auth-token` from upstream responses as defense in depth. The pool no longer
+  issues a bearer session token at all.
 
 ## Client configuration (web)
 
 `src/lib/auth/client.ts` creates the single shared client:
 
 ```ts
-import { PUBLIC_API_BASE_URL } from '$env/static/public';
-import { createAuthClient } from 'better-auth/svelte';
 import { usernameClient } from 'better-auth/client/plugins';
+import { createAuthClient } from 'better-auth/svelte';
 
 export const authClient = createAuthClient({
-  baseURL: PUBLIC_API_BASE_URL,
   plugins: [usernameClient()],
-  fetchOptions: {
-    credentials: 'include',
-  },
+  fetchOptions: { credentials: 'include' },
 });
 ```
 
-- Browser auth uses same-origin `/api/*`; `PUBLIC_API_BASE_URL` is `https://pool.glyphq.org` in
-  production. The web Worker proxies to `API_ORIGIN`; server guards call `API_ORIGIN` directly.
-- `createAuthClient` comes from the Svelte integration, not the vanilla entry point.
-- `usernameClient()` mirrors the pool's default `displayUsername` setting. The pool's username
-  plugin is the source of truth; use the default unless the pool documents otherwise.
-- There is no `bearerClient` or `captchaClient` plugin in better-auth 1.7. Bearer is a server
-  plugin; captcha is a request header consumed by the server plugin.
+- Browser auth uses same-origin `/api/*`; do not add a cross-origin `baseURL`.
+- `usernameClient()` mirrors the pool's username plugin.
+- There is no `bearerClient` or `captchaClient` plugin in better-auth 1.7.
 - Do not create a second client in a component. One module-level client is shared through imports.
-- `/login` and `/register` use this client; `src/routes/+layout.svelte` uses its `useSession()`
-  atom for the session-aware header. Username, password, and synthetic-email validation live in
+- `/login` and `/register` use this client; the marketing layout uses its `useSession()` atom for the
+  session-aware header. Username, password, and synthetic-email validation live in
   `src/lib/auth/credentials.ts` with unit tests; error copy lives in `src/lib/auth/errors.ts`.
-- The forms mirror the pool's current policy for immediate feedback: usernames are normalized to
-  lowercase and limited to 3–24 characters of `[a-z0-9_]`, and passwords to 12–128 characters.
-  Reserved usernames and uniqueness are enforced by the pool; their errors are shown verbatim.
+- Forms mirror the pool policy for immediate feedback: lowercase usernames of 3–24 characters of
+  `[a-z0-9_]`, passwords 12–128 characters. Reserved usernames, immutability, and uniqueness are
+  enforced by the pool; its errors are shown verbatim.
 
 ## Sign-in
 
 ```ts
-await authClient.signIn.username({
-  username,
-  password,
-});
+await authClient.signIn.username({ username, password });
 ```
 
 - Endpoint: `POST /api/auth/sign-in/username`.
-- One generic failure message for invalid username/password. Do not reveal which field failed.
-- On success the API returns `Set-Cookie`; the browser stores it because the request is credentialed.
+- One generic failure message for invalid username/password.
+- On success the API returns `Set-Cookie`; the browser stores it because the request is credentialed
+  and same-origin.
 - Redirect only to a relative path that starts with a single `/`; reject `//host` and absolute URLs.
   `safeRedirectPath` in `src/lib/auth/credentials.ts` enforces this, with `/dashboard` as the
   fallback for `/login?redirectTo=…`.
 
 ## Registration and the synthetic email
 
-better-auth's email provider requires an `email` field. Glyph Pool accounts are username-first, so
-the web sends a deterministic, non-routable address:
+better-auth requires an `email` field. Glyph Pool accounts are username-first, so the web sends a
+deterministic, non-routable address for compatibility:
 
 ```ts
-const email = `${username}@id.glyph-pool.invalid`;
-
-await authClient.signUp.email({
-  username,
-  name: username,
-  email,
-  password,
-});
+const email = syntheticEmail(username); // <username>@id.glyph-pool.invalid
+await authClient.signUp.email({ username, name: username, email, password });
 ```
 
-The pool derives or validates the same canonical address server-side; a client cannot register under
-an arbitrary email. `/register` submits the username in normalized form, keeps the typed form as
-`displayUsername`, and then establishes the session:
-
-- With Turnstile enabled, the sign-up request consumes the single-use token and the pool's
-  `autoSignIn` issues the session cookie. The page confirms that session with `getSession()` rather
-  than replaying the spent token on `/sign-in/username`.
-- Without Turnstile, the page performs an explicit `signIn.username` after sign-up.
-
-Either way it redirects to `/dashboard` only after a session exists. Caveats:
+The pool ignores any client-supplied email and derives the same canonical address server-side from
+the normalized username. `/register` submits the normalized username and keeps the typed form as
+`displayUsername`. Usernames are immutable.
 
 - `.invalid` is reserved by RFC 2606 and can never receive mail.
-- No verification email is sent, and password reset by email is impossible. Recovery is an
-  administrative action.
-- The address is an implementation detail. Do not display it as contact information or ask the user
-  for an email.
-- Usernames are the login identity. If usernames become mutable, either keep the synthetic email
-  immutable and stop deriving it from the current username, or add a server-side migration; never
-  let the two drift silently.
+- No verification email is sent; password reset by email is impossible. Recovery is administrative.
+- Do not display the address as contact information or ask the user for an email.
+- With Turnstile enabled, sign-up consumes the single-use token and `autoSignIn` issues the cookie;
+  the page confirms the session with `getSession()` instead of replaying the spent token.
 
 ## Session validation
 
-`src/routes/dashboard/+page.server.ts` forwards the incoming `cookie` header to the pool:
+`src/lib/auth/guard.ts` forwards the incoming `cookie` header to the pool:
 
 ```ts
-const response = await fetch(`${env.API_ORIGIN}/api/auth/get-session`, {
+const response = await fetch(`${apiOrigin(env.API_ORIGIN)}/api/auth/get-session`, {
   headers: { cookie: request.headers.get('cookie') ?? '' },
   signal: AbortSignal.timeout(5_000),
 });
 ```
 
-- `GET /api/auth/get-session` returns the session or `null`; the dashboard redirects to
-  `/login?redirectTo=%2Fdashboard` when either one is absent.
-- A network failure, timeout, or non-`2xx`/`401`/`403` response is rendered as an explicit pool API
-  error. An outage never looks like a successful logout and does not silently redirect.
-- The guard is server-side. The session-aware header is a convenience; hiding navigation is not
-  authorization.
-- Never decode or verify the session cookie in the web process; the pool owns session records and
-  signing.
+- A missing session redirects to `/login?redirectTo=…`.
+- A network failure, timeout, or unexpected status is an explicit pool API error. An outage never
+  looks like a successful logout and does not silently redirect.
+- The guard is server-side. Hiding navigation is presentation only.
+- Never decode or verify the session cookie in the web process; the pool owns session records.
 
-## Cookie vs bearer
+## Proxy mapping
 
-| Client      | Credential              | Transport                                                 |
-| ----------- | ----------------------- | --------------------------------------------------------- |
-| Web browser | HttpOnly session cookie | Same-site credentialed `fetch` and SvelteKit server loads |
-| TUI miner   | Bearer token            | `Authorization: Bearer <token>`                           |
+`src/lib/server/api-proxy.ts` is the explicit map and is unit tested:
 
-Cookie properties in production: `Domain=.pool.glyphq.org`, `Path=/`, `Secure`, `HttpOnly`,
-`SameSite=Lax`. `pool.glyphq.org` and `api.pool.glyphq.org` are same-site, so Lax cookies are sent
-on credentialed XHR even though the request is cross-origin. The API must return
-`Access-Control-Allow-Origin: https://pool.glyphq.org` and
-`Access-Control-Allow-Credentials: true`; a wildcard origin is invalid with credentials.
+| Browser request | Pool request                 |
+| --------------- | ---------------------------- |
+| `/api/auth/*`   | `/api/auth/*`                |
+| `/api/v1/*`     | `/v1/*`                      |
+| other paths     | unchanged (upstream rejects) |
 
-TUI flow:
-
-1. `POST /api/auth/sign-in/username` without a browser.
-2. Read the `set-auth-token` response header from the bearer plugin.
-3. Store it with `Bun.secrets`, keyed to the pool host; never in a project file.
-4. Send `Authorization: Bearer <token>` on every API call and on the WebSocket handshake.
-
-The browser must never put a session token in `localStorage` or `sessionStorage`. WebSocket auth
-for miners is handled by the TUI, not by this site.
+Query strings are preserved. Hop-by-hop and body-length headers are removed in both directions,
+`cache-control: no-store` is forced, and `set-auth-token` is deleted from the response.
 
 ## Turnstile
 
-- Site key: `PUBLIC_TURNSTILE_SITE_KEY` (safe to expose).
+- Site key: `PUBLIC_TURNSTILE_SITE_KEY` (safe to expose, build-time).
 - Secret: `TURNSTILE_SECRET_KEY` in the pool only.
-- The widget renders on `/register` only when `PUBLIC_TURNSTILE_SITE_KEY` is non-empty. Sign-in is
-  username/password only so the TUI can authenticate and is protected by edge rate limits. With no
-  site key, the registration form submits no captcha header; the pool only enables its captcha
-  plugin when it has a secret. There is no placeholder or auto-solved widget.
-- `src/lib/components/Turnstile.svelte` loads Cloudflare's explicit-render script once and mounts
-  the widget with the dark theme. It is reset after any failed submit so the next attempt gets a
-  fresh token.
-- Token lifetime is single-use and short; forward it as `x-captcha-response`. The pool's captcha
-  plugin validates it before the auth handler runs.
-- CSP must allow `https://challenges.cloudflare.com` for script, frame, and connect sources when a
-  CSP is added.
+- The widget renders on `/register` only when the site key is non-empty. Sign-in is
+  username/password only and protected by the pool's Redis-backed limits.
+- Without a site key, the form submits no captcha header. The pool enables its captcha plugin only
+  when it has a coherent secret/site-key pair (or an explicit production opt-out).
+- `src/lib/components/Turnstile.svelte` loads Cloudflare's explicit-render script once and mounts the
+  widget with the dark theme. It is reset after any failed submit.
+- Token lifetime is single-use and short; forward it as `x-captcha-response`.
 - Local development may use Cloudflare's published test keys; production keys are deployment
   secrets and do not belong in this repository.
 
-## Sign-out and session revocation
+## Sign-out and revocation
 
 - Browser: `authClient.signOut()` (`POST /api/auth/sign-out`), then redirect to `/`.
-- TUI: `DELETE /v1/me/sessions/{id}` revokes a specific session; the same session list is exposed at
-  `GET /v1/me/sessions`.
 - Clear any client-side session store after sign-out. Do not keep the previous user's data in a
   module-level cache.
+- The pool deletes the server session row and expires the cookie.
 
 ## Admin
 
-The admin plugin is configured in the pool, with admin routes under `/api/auth/admin/*` and
-`/v1/admin/*`. No admin UI is scaffolded here. Any future admin route requires a server-side role
-check against the pool; hiding a link is not authorization.
+The pool configures the admin plugin with admin routes under `/api/auth/admin/*` and `/v1/admin/*`.
+No admin UI is scaffolded here. Any future admin route requires a server-side role check against the
+pool; hiding a link is not authorization. Admin bootstrap is by immutable user ID in the pool, never
+by username.

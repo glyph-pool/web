@@ -1,25 +1,6 @@
 import { env } from '$env/dynamic/private';
+import { apiOrigin, proxyRequest, proxyTargetUrl } from '$lib/server/api-proxy';
 import type { RequestHandler } from './$types';
-
-const HOP_BY_HOP: Record<string, true> = {
-  connection: true,
-  'keep-alive': true,
-  'proxy-authenticate': true,
-  'proxy-authorization': true,
-  te: true,
-  trailer: true,
-  'transfer-encoding': true,
-  upgrade: true,
-  host: true,
-};
-
-function apiOrigin(): string {
-  const origin = env.API_ORIGIN?.trim();
-  if (!origin) {
-    throw new Error('API_ORIGIN is not configured');
-  }
-  return origin.replace(/\/+$/, '');
-}
 
 function problem(status: number, detail: string): Response {
   return new Response(
@@ -37,54 +18,26 @@ function problem(status: number, detail: string): Response {
 }
 
 /**
- * Same-origin proxy for the browser. The web Worker and the API share the
- * `.pool.glyphq.org` cookie, so the browser never needs to resolve the API
- * hostname and no CORS preflight is required. TUI clients still call the API
- * origin directly.
+ * Same-origin browser surface. `/api/auth/*` remains better-auth and
+ * `/api/v1/*` maps to the pool's `/v1/*`. Server functions call `API_ORIGIN`
+ * directly; only the browser needs this proxy.
  */
 const handler: RequestHandler = async ({ request, url }) => {
   let origin: string;
   try {
-    origin = apiOrigin();
+    origin = apiOrigin(env.API_ORIGIN);
   } catch {
     return problem(500, 'The web proxy is not configured.');
   }
 
-  const target = new URL(`${origin}${url.pathname}${url.search}`);
-  const headers = new Headers(request.headers);
-  for (const name of Object.keys(HOP_BY_HOP)) headers.delete(name);
-  headers.delete('content-length');
-  headers.delete('accept-encoding');
-
-  let body: ArrayBuffer | undefined;
-  if (request.method !== 'GET' && request.method !== 'HEAD') {
-    body = await request.arrayBuffer();
-  }
-
   let response: Response;
   try {
-    response = await fetch(target, {
-      method: request.method,
-      headers,
-      body,
-      redirect: 'manual',
-      signal: AbortSignal.timeout(10_000),
-    });
+    response = await proxyRequest(request, proxyTargetUrl(origin, url));
   } catch {
     return problem(502, 'The pool API could not be reached.');
   }
 
-  const responseHeaders = new Headers(response.headers);
-  responseHeaders.delete('content-encoding');
-  responseHeaders.delete('content-length');
-  responseHeaders.delete('transfer-encoding');
-  responseHeaders.set('cache-control', 'no-store');
-
-  return new Response(response.body, {
-    status: response.status,
-    statusText: response.statusText,
-    headers: responseHeaders,
-  });
+  return response;
 };
 
 export const GET = handler;

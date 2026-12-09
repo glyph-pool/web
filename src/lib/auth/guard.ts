@@ -1,6 +1,6 @@
 import { error, redirect } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
-import { PUBLIC_API_BASE_URL } from '$env/static/public';
+import { apiOrigin } from '../server/api-proxy';
 import type { authClient } from './client';
 
 type PoolSession = typeof authClient.$Infer.Session;
@@ -23,11 +23,17 @@ export async function requirePoolSession(
   returnPath: string,
 ): Promise<SessionLookup> {
   const cookie = request.headers.get('cookie') ?? '';
-  const apiOrigin = env.API_ORIGIN?.trim() || PUBLIC_API_BASE_URL;
+
+  let api: string;
+  try {
+    api = apiOrigin(env.API_ORIGIN);
+  } catch {
+    throw error(500, 'The pool API origin is not configured.');
+  }
 
   let response: Response;
   try {
-    response = await fetch(`${apiOrigin}/api/auth/get-session`, {
+    response = await fetch(`${api}/api/auth/get-session`, {
       headers: cookie ? { cookie } : {},
       signal: AbortSignal.timeout(5_000),
     });

@@ -77,13 +77,15 @@ Copy `.env.example` to `.env` for local development.
 
 | Variable                    | Required   | Scope  | Purpose                                               |
 | --------------------------- | ---------- | ------ | ----------------------------------------------------- |
-| `PUBLIC_API_BASE_URL`       | Yes        | Public | Same-origin browser base, `https://pool.glyphq.org`   |
 | `API_ORIGIN`                | Yes        | Server | Private pool API origin for the `/api/*` proxy        |
 | `PUBLIC_TURNSTILE_SITE_KEY` | Auth pages | Public | Cloudflare Turnstile site key                         |
 | `ORIGIN`                    | Production | Server | adapter-node public origin                            |
 | `PORT`                      | No         | Server | Listen port, default `3000`                           |
 | `HOST`                      | No         | Server | Listen host, default `0.0.0.0`                        |
 | `ADAPTER`                   | No         | Build  | `node` selects the Docker adapter; default is Workers |
+
+Browser auth is same-origin `/api/*`; there is no public API base URL. The SvelteKit route maps
+`/api/auth/*` to the pool unchanged and `/api/v1/*` to `/v1/*`.
 
 `PUBLIC_*` values are compiled into the client bundle. Never put a secret behind that prefix.
 
@@ -94,9 +96,7 @@ port 3000, with a healthcheck against `/`. Compose configuration lives in `glyph
 references this directory as a build context.
 
 ```sh
-docker build -t glyph-pool-web \
-  --build-arg PUBLIC_API_BASE_URL=http://localhost:3000 \
-  .
+docker build -t glyph-pool-web .
 docker run --rm -p 3000:3000 \
   -e ORIGIN=http://localhost:3000 \
   -e API_ORIGIN=http://host.docker.internal:4000 \
@@ -104,8 +104,8 @@ docker run --rm -p 3000:3000 \
 ```
 
 `PUBLIC_*` values are compiled into the bundle, so they are build args, not runtime secrets. Never
-pass a secret as a build arg; Docker build history retains it. Runtime configuration is limited to
-`ORIGIN`, `PORT`, and `HOST` for adapter-node.
+pass a secret as a build arg; Docker build history retains it. adapter-node runtime configuration
+is `ORIGIN`, `API_ORIGIN`, `PORT`, and `HOST`; `API_ORIGIN` must never be exposed to the browser.
 
 ## Cloudflare
 
@@ -125,7 +125,7 @@ Cookie domain, cache rules, WAF/rate limits, Turnstile, R2, and Tunnel are docum
 - [`docs/PAGES.md`](docs/PAGES.md) — route map and page responsibilities
 - [`docs/DESIGN.md`](docs/DESIGN.md) — graphite brand system, tokens, typography, frames
 - [`docs/DATA.md`](docs/DATA.md) — pool API access, server loads, caching
-- [`docs/AUTH.md`](docs/AUTH.md) — better-auth client, cookies vs bearer, synthetic email
+- [`docs/AUTH.md`](docs/AUTH.md) — same-origin better-auth client, cookies, proxy, synthetic email
 - [`docs/CLOUDFLARE.md`](docs/CLOUDFLARE.md) — Workers/Pages, cache, WAF, R2, Tunnel
 
 ## License
