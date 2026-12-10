@@ -226,15 +226,14 @@ export default function HomePage() {
       <section id="start" className="pb-32 sm:pb-40">
         <div className="content-column text-center">
           <h2 data-reveal className="display text-[clamp(2rem,4.2vw,3.1rem)] text-foreground">
-            Start before the first build.
+            Start mining in two commands.
           </h2>
           <p
             data-reveal
             className="mx-auto mt-6 max-w-[36rem] text-[17px] leading-[1.75] text-muted-foreground"
           >
-            The account and worker console are ready now. The first miner build is not, so the install
-            path opens when a verified release is published for Linux x64, Linux arm64, and macOS
-            Apple silicon.
+            Create a worker, install the miner for Linux x64 or Windows x64, and paste the worker ID.
+            The pool supplies tasks, verifies shares, and keeps the ledger.
           </p>
           <div
             data-reveal

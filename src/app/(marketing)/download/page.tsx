@@ -7,14 +7,23 @@ import { Button } from "@/components/ui/button";
 export const metadata: Metadata = {
   title: "Miner download · Glyph Pool",
   description:
-    "Glyph miner distribution state: the 0.1.0 build, installer contract, platform targets, and the Worker ID connection flow. No build is published yet.",
+    "Download the Glyph miner for Linux x86_64 or Windows x64, verify the SHA-256 manifest, and connect a worker ID.",
   alternates: { canonical: "/download" },
 };
 
 const targets = [
-  { platform: "linux-x64", detail: "Linux x86_64 · glibc", note: "AVX-512, AVX2, or scalar scorer" },
-  { platform: "linux-arm64", detail: "Linux aarch64 · glibc", note: "Scalar scorer" },
-  { platform: "darwin-arm64", detail: "macOS Apple silicon", note: "Scalar scorer" },
+  {
+    platform: "linux-x64",
+    detail: "Linux x86_64 · glibc",
+    note: "AVX-512, AVX2, or scalar scorer",
+    install: "curl -fsSL https://raw.githubusercontent.com/glyph-pool/miner/main/install.sh | sh",
+  },
+  {
+    platform: "windows-x64",
+    detail: "Windows 10/11 x64",
+    note: "AVX-512, AVX2, or scalar scorer",
+    install: "irm https://raw.githubusercontent.com/glyph-pool/miner/main/install.ps1 | iex",
+  },
 ];
 
 const requirements = [
@@ -22,15 +31,15 @@ const requirements = [
   "The bundled libglyph_scorer shared library beside the binary. Set GLYPH_SCORER_LIB only to override it.",
   "Network access to the pool API and the GPP/1 WebSocket endpoint.",
   "Bun 1.4.0 or newer for source runs; compiled builds bundle the runtime.",
-  "Linux x64 or arm64 with glibc, or macOS arm64.",
+  "Linux x86_64 with glibc, or Windows 10/11 x64.",
   "No root access is required or requested by the installer.",
 ];
 
 const installer = [
-  "Detect Linux x64 or arm64 and macOS arm64, and reject unsupported platforms.",
+  "Detect Linux x86_64 or Windows x64 and reject every other platform.",
   "Download the binary, the matching scorer library, and SHA256SUMS before installing anything.",
   "Verify both SHA-256 values and the scorer ABI (2) before touching the installed pair.",
-  "Install to ${PREFIX:-$HOME/.local/bin}/glyph-miner and the platform scorer library there, mode 0755.",
+  "Install the binary and scorer library beside each other, with both checksums verified first.",
   "Never call sudo implicitly. Stop if the prefix is not writable.",
   "Replace both files atomically and keep the previous pair as <file>.rollback.",
   "Preserve config and the stored Worker ID. --dry-run resolves everything without network or writes.",
@@ -69,23 +78,24 @@ export default function DownloadPage() {
   return (
     <div className="content-column py-24 sm:py-32">
       <MarketingPageHeader
-        title="No miner build is published yet."
-        description="Version 0.1.0 is the first distributable target. No release tag, binary, checksum manifest, or hosted installer has been published, so this page links to none of them."
+        title="Miner 0.1.0 for Linux and Windows."
+        description="Two x86-64 builds, one pinned scorer ABI, and a SHA-256 manifest. The installer verifies the pair before it replaces anything."
       />
 
       <section className="mt-24" aria-labelledby="release-state">
         <SectionHeading id="release-state">Release state</SectionHeading>
         <p className="mt-4 text-[16px] leading-[1.75] text-muted-foreground">
-          The release workflow and installer contract exist in the miner source. They have not
-          produced a public build, so nothing on this page is a working download link.
+          The release workflow publishes the binary, the matching native scorer library, its
+          SPDX SBOM, and checksums. Installers stage both files, verify both digests, and keep the
+          previous pair for rollback.
         </p>
 
         <dl className="surface mt-10 space-y-5 px-7 py-7 sm:px-9">
           {[
             { label: "Target version", value: "0.1.0", technical: true },
-            { label: "Artifacts", value: "None", technical: false },
-            { label: "Checksum manifest", value: "None", technical: false },
-            { label: "Release state", value: "Awaiting first tag", technical: false },
+            { label: "Artifacts", value: "Linux x64 · Windows x64", technical: false },
+            { label: "Checksum manifest", value: "SHA256SUMS", technical: true },
+            { label: "Release state", value: "Published", technical: false },
           ].map((row) => (
             <div key={row.label} className="flex items-baseline justify-between gap-6">
               <dt className="text-[14px] text-muted-foreground">{row.label}</dt>
@@ -106,9 +116,8 @@ export default function DownloadPage() {
       <section className="mt-24" aria-labelledby="targets">
         <SectionHeading id="targets">Platform targets</SectionHeading>
         <p className="mt-4 text-[16px] leading-[1.75] text-muted-foreground">
-          The first release ships three targets. Each artifact is checked against a SHA-256 manifest
-          before the installer writes anything. Darwin x64 has a scorer library but no miner build,
-          and the installer rejects it.
+          The release ships two x86-64 targets. Each artifact is checked against a SHA-256 manifest
+          before the installer writes anything. There is no ARM or macOS build.
         </p>
 
         <div className="mt-10 space-y-8">
@@ -117,6 +126,9 @@ export default function DownloadPage() {
               <h3 className="font-mono text-[13px] text-foreground">{target.platform}</h3>
               <p className="mt-1.5 text-[15px] text-muted-foreground">{target.detail}</p>
               <p className="mt-1 text-[13px] text-faint">{target.note}</p>
+              <code className="mt-4 block overflow-x-auto rounded-md bg-surface px-3 py-2.5 font-mono text-[12px] text-ink-soft">
+                {target.install}
+              </code>
             </article>
           ))}
         </div>
