@@ -68,6 +68,7 @@ export function AppShell({
           { href: "/ops/candidates", label: "Candidates", icon: <ServerSquareIcon size={15} />, sub: true },
           { href: "/ops/progress", label: "Progress", icon: <CheckCircleIcon size={15} />, sub: true },
           { href: "/ops/scores", label: "Scores", icon: <ChartIcon size={15} />, sub: true },
+          { href: "/ops/services", label: "Services", icon: <ServerSquareIcon size={15} />, sub: true },
         ]
       : []),
     { href: "/settings", label: "Settings", icon: <SettingsIcon size={18} /> },
