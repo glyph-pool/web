@@ -46,12 +46,12 @@ const installer = [
 ];
 
 const channels = [
-  { channel: "stable", source: "Latest non-prerelease", tag: "v0.2.3", use: "Default" },
-  { channel: "beta", source: "Rolling beta release", tag: "v0.2.3-beta.1", use: "Opt-in" },
+  { channel: "stable", source: "Latest non-prerelease", tag: "v0.2.4", use: "Default" },
+  { channel: "beta", source: "Rolling beta release", tag: "v0.2.4-beta.1", use: "Opt-in" },
   {
     channel: "nightly",
     source: "Rolling nightly release",
-    tag: "v0.2.3-nightly.<date>",
+    tag: "v0.2.4-nightly.<date>",
     use: "Opt-in",
   },
 ];
@@ -78,7 +78,7 @@ export default function DownloadPage() {
   return (
     <div className="content-column py-24 sm:py-32">
       <MarketingPageHeader
-        title="Miner 0.2.3 for Linux and Windows."
+        title="Miner 0.2.4 for Linux and Windows."
         description="Two x86-64 builds, one pinned scorer ABI, and a SHA-256 manifest. The installer verifies the pair before it replaces anything."
       />
 
@@ -92,7 +92,7 @@ export default function DownloadPage() {
 
         <dl className="surface mt-10 space-y-5 px-7 py-7 sm:px-9">
           {[
-            { label: "Target version", value: "0.2.3", technical: true },
+            { label: "Target version", value: "0.2.4", technical: true },
             { label: "Artifacts", value: "Linux x64 · Windows x64", technical: false },
             { label: "Checksum manifest", value: "SHA256SUMS", technical: true },
             { label: "Release state", value: "Published", technical: false },
@@ -173,7 +173,7 @@ export default function DownloadPage() {
           <pre className="mt-4 overflow-x-auto font-mono text-[12.5px] leading-7 text-ink-soft">
             <code>{`sh install.sh
 sh install.sh --channel beta
-sh install.sh --version 0.2.3
+sh install.sh --version 0.2.4
 sh install.sh --prefix /opt/glyph/bin
 sh install.sh --dry-run
 sh install.sh --rollback`}</code>
