@@ -1,0 +1,35 @@
+/*
+ * Sileo follows the Glyph Pool palette: one surface, pale-mint success,
+ * coral error, amber warning. State colour is carried by the title/badge,
+ * never by painting the whole toast a candy colour.
+ */
+:root {
+  --sileo-width: 360px;
+  --sileo-height: 42px;
+  --sileo-state-success: #f5f7f7;
+  --sileo-state-loading: #8a929a;
+  --sileo-state-error: #ff8a80;
+  --sileo-state-warning: #e7c66d;
+  --sileo-state-info: #a1a9b1;
+  --sileo-state-action: #f5f7f7;
+}
+
+[data-sileo-toast],
+[data-sileo-description] {
+  font-family: var(--font-sans);
+}
+
+[data-sileo-title] {
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: -0.006em;
+  text-transform: none;
+}
+
+[data-sileo-description] {
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+}
+

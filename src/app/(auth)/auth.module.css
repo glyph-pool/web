@@ -1,0 +1,71 @@
+/*
+ * Auth-specific surface and control overrides.
+ *
+ * The product primitives use square 2px frames. The auth screen is the quiet,
+ * fluent exception: a single borderless surface, filled fields and one flat
+ * primary action. Everything else is spacing and type.
+ */
+
+.surface {
+  background-color: var(--paper-raised);
+  border-radius: 16px;
+}
+
+.surface :global([data-slot="input"]) {
+  height: 3.5rem;
+  padding-inline: 1rem;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background-color: var(--muted);
+  font-size: 0.9375rem;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  transition:
+    background-color 160ms var(--ease-ui),
+    border-color 160ms var(--ease-ui);
+}
+
+.surface :global([data-slot="input"])::placeholder {
+  color: color-mix(in oklab, var(--faint) 72%, transparent);
+}
+
+.surface :global([data-slot="input"]):hover {
+  background-color: var(--secondary);
+}
+
+.surface :global([data-slot="input"]):focus-visible {
+  border-color: transparent;
+  background-color: var(--secondary);
+}
+
+.surface :global([data-slot="button"]) {
+  min-height: 3.5rem;
+  border: 0;
+  border-radius: 10px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  transition:
+    background-color 140ms var(--ease-ui),
+    color 140ms var(--ease-ui);
+}
+
+.surface :global([data-slot="button"][data-variant="default"]) {
+  background-color: var(--cobalt);
+  color: #111416;
+}
+
+.surface :global([data-slot="button"][data-variant="default"]):hover:not(:disabled) {
+  background-color: #e9ecef;
+}
+
+.surface :global([data-slot="button"][data-variant="default"]):disabled {
+  background-color: #3a4148;
+  color: rgb(17 20 22 / 0.7);
+}
+
+.surface :global([data-slot="alert"]) {
+  border: 0;
+  border-radius: 10px;
+  background-color: rgb(255 122 112 / 0.07);
+}

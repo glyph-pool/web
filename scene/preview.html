@@ -9,7 +9,7 @@
       body {
         margin: 0;
         min-height: 100%;
-        background: transparent;
+        background: #070708;
       }
       body {
         display: grid;
@@ -33,7 +33,7 @@
         font: 11px/1.4 ui-monospace, monospace;
         letter-spacing: 0.08em;
         text-transform: uppercase;
-        color: #6f6c66;
+        color: #6f7681;
       }
     </style>
   </head>
@@ -42,7 +42,6 @@
     <p id="status">loading</p>
     <script type="module">
       const params = new URLSearchParams(location.search);
-      const paper = params.get('ground') !== 'ink';
       const capture = params.get('capture') === '1';
       const width = Number(params.get('w') ?? 880);
       const height = Number(params.get('h') ?? 440);
@@ -52,9 +51,6 @@
 
       stage.style.width = `${width}px`;
       stage.style.height = `${height}px`;
-      document.body.style.background = params.get('paper') === '1'
-        ? paper ? '#F2EFE8' : '#08080A'
-        : 'transparent';
 
       try {
         const { createGlyphScene } = await import('/src/lib/three/glyph-scene.ts');
@@ -64,11 +60,10 @@
           modelUrl: '/models/glyph-node.glb',
           capture,
           mobile: width < 720,
-          ground: paper ? 1 : 0,
         });
         stage.dataset.ready = 'true';
         document.body.dataset.ready = 'true';
-        status.textContent = `ready · ${width}×${height} · ${paper ? 'paper' : 'ink'}`;
+        status.textContent = `ready · ${width}×${height} · ink`;
       } catch (error) {
         status.textContent = `failed · ${error?.message ?? error}`;
         document.body.dataset.failed = 'true';

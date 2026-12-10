@@ -1,5 +1,6 @@
 node_modules/
-.svelte-kit/
+.next/
+.open-next/
 build/
 dist/
 coverage/

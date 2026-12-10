@@ -1,0 +1,118 @@
+import { isRecord } from "./guards";
+import type {
+  IssuedRig,
+  Overview,
+  OverviewMiner,
+  OverviewPool,
+  Rig,
+} from "./types";
+
+const RIG_TOKEN_PATTERN = /^gpr_[A-Za-z0-9_-]{43}$/;
+
+function requiredString(value: unknown): string | null {
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+function optionalTimestamp(value: unknown): string | null {
+  if (typeof value !== "string" || value.length === 0) return null;
+  return Number.isNaN(Date.parse(value)) ? null : value;
+}
+
+function optionalString(value: unknown): string | null {
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+export function parseRig(value: unknown): Rig | null {
+  if (!isRecord(value)) return null;
+  const id = requiredString(value.id);
+  const name = requiredString(value.name);
+  const tokenPrefix = requiredString(value.tokenPrefix);
+  if (!id || !name || !tokenPrefix) return null;
+
+  return {
+    id,
+    name,
+    tokenPrefix,
+    createdAt: optionalTimestamp(value.createdAt),
+    lastSeenAt: optionalTimestamp(value.lastSeenAt),
+    revokedAt: optionalTimestamp(value.revokedAt),
+    rotatedAt: optionalTimestamp(value.rotatedAt),
+    mode:
+      value.mode === "solo" || value.mode === "pplns"
+        ? value.mode
+        : null,
+    // Live status and miner version are not part of the rig listing.
+  };
+}
+
+export function parseOverview(value: unknown): Overview | null {
+  if (!isRecord(value)) return null;
+
+  const user = value.user;
+  if (!isRecord(user)) return null;
+  const username = requiredString(user.username);
+  if (!username) return null;
+
+  const session = isRecord(value.session) ? value.session : null;
+  const poolRecord = isRecord(value.pool) ? value.pool : null;
+  const minerRecord = isRecord(value.miner) ? value.miner : null;
+
+  const miner: OverviewMiner | null =
+    minerRecord && typeof minerRecord.displayName === "string"
+      ? {
+          displayName: minerRecord.displayName,
+          createdAt: optionalTimestamp(minerRecord.createdAt),
+        }
+      : null;
+
+  const pool: OverviewPool = {
+    status: optionalString(poolRecord?.status),
+    version: optionalString(poolRecord?.version),
+    environment: optionalString(poolRecord?.environment),
+  };
+
+  return {
+    user: {
+      id: optionalString(user.id),
+      username,
+      displayUsername: optionalString(user.displayUsername),
+      role: optionalString(user.role),
+      createdAt: optionalTimestamp(user.createdAt),
+    },
+    miner,
+    miners:
+      typeof value.miners === "number" && Number.isInteger(value.miners) && value.miners >= 0
+        ? value.miners
+        : null,
+    session: { expiresAt: optionalTimestamp(session?.expiresAt) },
+    pool,
+  };
+}
+
+export function parseRigList(value: unknown): Rig[] | null {
+  if (!isRecord(value) || !Array.isArray(value.rigs)) return null;
+  const rigs: Rig[] = [];
+  for (const item of value.rigs) {
+    const rig = parseRig(item);
+    if (!rig) return null;
+    rigs.push(rig);
+  }
+  return rigs;
+}
+
+export function parseIssuedRig(value: unknown): IssuedRig | null {
+  if (!isRecord(value)) return null;
+  const rig = parseRig(value.rig);
+  const token = typeof value.token === "string" ? value.token : "";
+  if (!rig || !RIG_TOKEN_PATTERN.test(token)) return null;
+  return { rig, token };
+}
+
+export function parseSingleRig(value: unknown): Rig | null {
+  if (!isRecord(value)) return null;
+  return parseRig(value.rig);
+}
+
+export function parseEmpty(value: unknown): true | null {
+  return value === null ? true : null;
+}

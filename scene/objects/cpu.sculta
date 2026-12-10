@@ -1,0 +1,73 @@
+units("mm")
+
+# ---------------------------------------------------------------------------
+# Glyph Pool — CPU package.
+# A dark socket with a visible pin field, a graphite carrier, and a brushed
+# heat spreader with a hex index recess. Z-up; camera sees -Y and +X.
+# Rebuild with scene/objects/build.ts.
+# ---------------------------------------------------------------------------
+
+# Socket body with a corner key and a light chamfered rim.
+socket = box(88, 88, 7)
+  | bevel(vertical, 2.6, segs=2)
+  | bevel(top_rim, 1.0, segs=1)
+  | cut(box(14, 14, 12, at=(36, -36, 0)))
+  | move(0, 0, 3.5)
+  | mat("graphite", color=(0.075, 0.078, 0.09), metallic=0.55, roughness=0.46)
+
+socket_rim = box(90, 90, 2)
+  | bevel(vertical, 1.2, segs=1)
+  | move(0, 0, 1)
+  | mat("steel", color=(0.58, 0.59, 0.59), metallic=0.9, roughness=0.32)
+
+# Contact field: four rows of pins on the two visible edges, plus the plate.
+contact_plate = box(78, 78, 1.2)
+  | move(0, 0, 7.6)
+  | mat("dark", color=(0.025, 0.025, 0.032), metallic=0.3, roughness=0.6)
+
+pins = cyl(1.15, 2.8, segs=10, at=[(-36.4 + 6.6 * i, -36.5, 9.0) for i in range(12)])
+  | add(cyl(1.15, 2.8, segs=10, at=[(-36.4 + 6.6 * i, -31.8, 9.0) for i in range(12)]))
+  | add(cyl(1.15, 2.8, segs=10, at=[(36.5, -36.4 + 6.6 * i, 9.0) for i in range(12)]))
+  | add(cyl(1.15, 2.8, segs=10, at=[(31.8, -36.4 + 6.6 * i, 9.0) for i in range(12)]))
+  | add(cyl(1.15, 2.8, segs=10, at=[(-36.4 + 6.6 * i, 36.5, 9.0) for i in range(12)]))
+  | add(cyl(1.15, 2.8, segs=10, at=[(-36.4 + 6.6 * i, 31.8, 9.0) for i in range(12)]))
+  | add(cyl(1.15, 2.8, segs=10, at=[(-36.5, -36.4 + 6.6 * i, 9.0) for i in range(12)]))
+  | add(cyl(1.15, 2.8, segs=10, at=[(-31.8, -36.4 + 6.6 * i, 9.0) for i in range(12)]))
+  | mat("steel", color=(0.64, 0.65, 0.64), metallic=0.92, roughness=0.3)
+
+# Carrier substrate under the heat spreader, with a dark gasket edge.
+carrier = box(60, 60, 6)
+  | bevel(vertical, 1.8, segs=1)
+  | move(0, 0, 13)
+  | mat("graphite", color=(0.075, 0.078, 0.09), metallic=0.55, roughness=0.46)
+
+carrier_edge = box(58, 58, 1.4)
+  | move(0, 0, 16.5)
+  | mat("dark", color=(0.025, 0.025, 0.032), metallic=0.3, roughness=0.6)
+
+# Brushed heat spreader: soft chamfers, a shallow recess, hex index ring,
+# four corner fasteners, and a machined edge land.
+ihs = box(48, 48, 6.5)
+  | bevel(vertical, 1.6, segs=2)
+  | bevel(top_rim, 1.6, segs=2)
+  | move(0, 0, 20)
+  | cut(box(30, 30, 2.0, at=(0, 0, 23.4)))
+  | mat("steel", color=(0.70, 0.70, 0.68), metallic=0.9, roughness=0.28)
+
+hex_mark = pipe(9.2, 7.4, 1.1, segs=6)
+  | move(0, 0, 23.4)
+  | mat("dull", color=(0.40, 0.41, 0.42), metallic=0.8, roughness=0.4)
+
+hex_core = cyl(3.4, 0.9, segs=6)
+  | move(0, 0, 23.6)
+  | mat("graphite", color=(0.075, 0.078, 0.09), metallic=0.55, roughness=0.46)
+
+screws = cyl(1.9, 1.4, segs=6, at=[(-18.5, -18.5, 23.3), (18.5, -18.5, 23.3), (-18.5, 18.5, 23.3), (18.5, 18.5, 23.3)])
+  | mat("dull", color=(0.40, 0.41, 0.42), metallic=0.8, roughness=0.4)
+
+# Socket latch tabs on the two visible sides.
+latch = box(22, 5, 3)
+  | bevel(vertical, 1.0, segs=1)
+  | move(0, -39, 12)
+  | add(box(5, 22, 3) | bevel(vertical, 1.0, segs=1) | move(39, 0, 12))
+  | mat("steel", color=(0.58, 0.59, 0.59), metallic=0.9, roughness=0.32)

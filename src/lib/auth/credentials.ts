@@ -1,5 +1,5 @@
 /**
- * Account rules shared by the login and registration forms. The pool's
+ * Account rules shared by the sign-in and registration forms. The pool's
  * better-auth username plugin remains the source of truth; these checks give
  * the browser immediate feedback and mirror its documented defaults.
  */
@@ -8,7 +8,7 @@ export const MIN_USERNAME_LENGTH = 3;
 export const MAX_USERNAME_LENGTH = 24;
 export const MIN_PASSWORD_LENGTH = 12;
 export const MAX_PASSWORD_LENGTH = 128;
-export const SYNTHETIC_EMAIL_DOMAIN = 'id.glyph-pool.invalid';
+export const SYNTHETIC_EMAIL_DOMAIN = "id.glyph-pool.invalid";
 
 const USERNAME_PATTERN = /^[a-zA-Z0-9_]+$/;
 
@@ -20,7 +20,7 @@ export function normalizeUsername(input: string): string {
 /** Returns a human-readable problem, or `null` when the username is valid. */
 export function validateUsername(input: string): string | null {
   const username = input.trim();
-  if (username.length === 0) return 'Enter a username.';
+  if (username.length === 0) return "Enter a username.";
   if (username.length < MIN_USERNAME_LENGTH) {
     return `Username must be at least ${MIN_USERNAME_LENGTH} characters.`;
   }
@@ -28,7 +28,7 @@ export function validateUsername(input: string): string | null {
     return `Username must be at most ${MAX_USERNAME_LENGTH} characters.`;
   }
   if (!USERNAME_PATTERN.test(username)) {
-    return 'Use only letters, numbers, and underscores.';
+    return "Use only letters, numbers, and underscores.";
   }
   return null;
 }
@@ -59,10 +59,10 @@ export function syntheticEmail(input: string): string {
  */
 export function safeRedirectPath(
   value: string | null | undefined,
-  fallback = '/dashboard',
+  fallback = "/dashboard",
 ): string {
-  if (typeof value !== 'string') return fallback;
-  if (!value.startsWith('/') || value.startsWith('//')) return fallback;
-  if (value.includes('\\') || value.includes('\n') || value.includes('\r')) return fallback;
+  if (typeof value !== "string") return fallback;
+  if (!value.startsWith("/") || value.startsWith("//")) return fallback;
+  if (value.includes("\\") || value.includes("\n") || value.includes("\r")) return fallback;
   return value;
 }

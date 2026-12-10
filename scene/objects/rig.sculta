@@ -1,0 +1,109 @@
+units("mm")
+
+# ---------------------------------------------------------------------------
+# Glyph Pool — compact mining rig.
+# An open steel frame: three intake fans on the front, three GPU modules on the
+# right flank, a carry handle on top. Z-up; the studio camera sees -Y and +X.
+# Rebuild with scene/objects/build.ts.
+# ---------------------------------------------------------------------------
+
+# Base plate, four feet, and four corner posts.
+base = box(140, 96, 9)
+  | bevel(vertical, 2.6, segs=2)
+  | bevel(top_rim, 1.1, segs=1)
+  | move(0, 0, 4.5)
+  | mat("shell", color=(0.085, 0.088, 0.10), metallic=0.62, roughness=0.42)
+
+feet = box(16, 16, 7, at=[(-60, -38, -4.5), (60, -38, -4.5), (-60, 38, -4.5), (60, 38, -4.5)])
+  | bevel(vertical, 1.4, segs=1)
+  | mat("rubber", color=(0.055, 0.055, 0.06), metallic=0.1, roughness=0.8)
+
+posts = box(10, 10, 74, at=[(-62, -40, 46), (62, -40, 46), (-62, 40, 46), (62, 40, 46)])
+  | bevel(vertical, 1.6, segs=2)
+  | mat("steel", color=(0.62, 0.63, 0.63), metallic=0.92, roughness=0.3)
+
+# Top frame rails. The front rail doubles as a lip over the fan panel.
+top = box(144, 10, 9, at=(0, -40, 83))
+  | add(box(144, 10, 9, at=(0, 40, 83)))
+  | add(box(10, 96, 9, at=(-62, 0, 83)))
+  | add(box(10, 96, 9, at=(62, 0, 83)))
+  | bevel(vertical, 1.4, segs=2)
+  | bevel(top_rim, 1.0, segs=1)
+  | mat("steel", color=(0.62, 0.63, 0.63), metallic=0.92, roughness=0.3)
+
+# Carry handle, two uprights and a machined bar.
+handle = box(10, 12, 22, at=(-36, 0, 96))
+  | add(box(10, 12, 22, at=(36, 0, 96)))
+  | add(box(86, 12, 8, at=(0, 0, 108)))
+  | bevel(vertical, 1.4, segs=2)
+  | mat("steel", color=(0.62, 0.63, 0.63), metallic=0.92, roughness=0.3)
+
+# Front intake panel with three circular apertures.
+_panel = box(132, 7, 78, at=(0, -46, 46))
+  | bevel(vertical, 2.2, segs=2)
+  | bevel(top_rim, 1.1, segs=1)
+panel = _panel
+  | cut(cyl(16.7, 24, axis=y), at=[(-37.5, -46, 45), (0, -46, 45), (37.5, -46, 45)])
+  | mat("shell", color=(0.085, 0.088, 0.10), metallic=0.62, roughness=0.42)
+
+# Fan apertures: bright ring, a seven-tooth impeller, and a dark hub.
+fan_y = -50.5
+fan_rings = pipe(17.1, 14.2, 7) | rot(90, 0, 0) | move(-37.5, fan_y, 45)
+  | add(pipe(17.1, 14.2, 7) | rot(90, 0, 0) | move(0, fan_y, 45))
+  | add(pipe(17.1, 14.2, 7) | rot(90, 0, 0) | move(37.5, fan_y, 45))
+  | mat("steel", color=(0.68, 0.69, 0.68), metallic=0.9, roughness=0.27)
+
+impellers = gear(7, module=3.8, h=2.8, bore=1.6) | rot(90, 0, 0) | move(-37.5, fan_y - 1.6, 45)
+  | add(gear(7, module=3.8, h=2.8, bore=1.6) | rot(90, 0, 0) | move(0, fan_y - 1.6, 45))
+  | add(gear(7, module=3.8, h=2.8, bore=1.6) | rot(90, 0, 0) | move(37.5, fan_y - 1.6, 45))
+  | mat("dull", color=(0.40, 0.41, 0.42), metallic=0.75, roughness=0.44)
+
+fan_hubs = cyl(5.4, 10, axis=y) | move(-37.5, fan_y - 3.2, 45)
+  | add(cyl(5.4, 10, axis=y) | move(0, fan_y - 3.2, 45))
+  | add(cyl(5.4, 10, axis=y) | move(37.5, fan_y - 3.2, 45))
+  | mat("dark", color=(0.025, 0.025, 0.032), metallic=0.35, roughness=0.58)
+
+# Interior power box and cable shelf, visible through the open frame.
+psu = box(58, 36, 22, at=(-29, 22, 20))
+  | bevel(vertical, 1.6, segs=1)
+  | mat("shell", color=(0.085, 0.088, 0.10), metallic=0.62, roughness=0.42)
+psu_vent = box(44, 4, 12, at=(-29, 39, 20))
+  | mat("dull", color=(0.40, 0.41, 0.42), metallic=0.75, roughness=0.44)
+
+# Three GPU modules mounted broadside on the right rail. Each has a shroud,
+# a bright top edge, a recessed fan, and a PCIe power socket.
+def gpu_body(z) = box(7, 64, 19, at=(50, 0, z))
+  | bevel(vertical, 1.4, segs=1)
+  | add(box(3, 8, 4, at=(52.5, 20, z + 10)))
+  | mat("shell", color=(0.085, 0.088, 0.10), metallic=0.62, roughness=0.42)
+
+gpu_bodies = gpu_body(24)
+  | add(gpu_body(46))
+  | add(gpu_body(68))
+
+def gpu_trim(z) = box(3, 64, 3, at=(53, 0, z + 8.5))
+  | add(pipe(8.5, 6.9, 2.2) | rot(0, 90, 0) | move(54.2, -12, z))
+
+gpu_trim = gpu_trim(24)
+  | add(gpu_trim(46))
+  | add(gpu_trim(68))
+  | mat("steel", color=(0.62, 0.63, 0.63), metallic=0.92, roughness=0.3)
+
+gpu_impellers = gear(5, module=2.4, h=2.0, bore=1.0) | rot(0, 90, 0) | move(54.6, -12, 24)
+  | add(gear(5, module=2.4, h=2.0, bore=1.0) | rot(0, 90, 0) | move(54.6, -12, 46))
+  | add(gear(5, module=2.4, h=2.0, bore=1.0) | rot(0, 90, 0) | move(54.6, -12, 68))
+  | mat("dull", color=(0.40, 0.41, 0.42), metallic=0.75, roughness=0.44)
+
+gpu_hubs = cyl(2.6, 4, axis=x) | move(54.8, -12, 24)
+  | add(cyl(2.6, 4, axis=x) | move(54.8, -12, 46))
+  | add(cyl(2.6, 4, axis=x) | move(54.8, -12, 68))
+  | mat("dark", color=(0.025, 0.025, 0.032), metallic=0.35, roughness=0.58)
+
+# Rear brace and a shallow top grille to finish the open silhouette.
+brace = box(6, 60, 6, at=(0, 32, 30))
+  | mat("steel", color=(0.62, 0.63, 0.63), metallic=0.92, roughness=0.3)
+grille = box(100, 2, 7, at=(0, 45, 8))
+  | add(box(100, 2, 7, at=(0, 45, 16)))
+  | add(box(100, 2, 7, at=(0, 45, 24)))
+  | add(box(100, 2, 7, at=(0, 45, 32)))
+  | mat("dull", color=(0.40, 0.41, 0.42), metallic=0.75, roughness=0.44)

@@ -1,5 +1,5 @@
-import { authClient } from './client';
-import { signOutFailureMessage } from './errors';
+import { authClient } from "@/lib/auth-client";
+import { signOutFailureMessage } from "@/lib/auth/errors";
 
 /**
  * Revoke the pool session and clear the browser cookie. Returns an error
@@ -12,6 +12,6 @@ export async function signOutOfPool(): Promise<string | null> {
     if (result.error) return signOutFailureMessage(result.error);
     return null;
   } catch {
-    return 'Could not reach the pool API to sign out.';
+    return "Could not reach the pool API to sign out.";
   }
 }

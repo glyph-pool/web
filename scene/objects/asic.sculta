@@ -1,0 +1,60 @@
+units("mm")
+
+# ---------------------------------------------------------------------------
+# Glyph Pool — ASIC hashboard module.
+# A dark carrier board with a finned aluminium tower, four chip packages, a
+# front edge connector, and a hex index badge. Z-up; camera sees -Y and +X.
+# Rebuild with scene/objects/build.ts.
+# ---------------------------------------------------------------------------
+
+pcb = box(104, 84, 5)
+  | bevel(vertical, 2.4, segs=2)
+  | bevel(top_rim, 0.8, segs=1)
+  | mat("dark", color=(0.045, 0.046, 0.055), metallic=0.45, roughness=0.52)
+
+pcb_rim = box(100, 80, 1.4)
+  | move(0, 0, 2.2)
+  | mat("graphite", color=(0.10, 0.10, 0.115), metallic=0.6, roughness=0.45)
+
+# Edge connector with cut contact fingers.
+connector = box(56, 6, 7)
+  | bevel(vertical, 0.7, segs=1)
+  | move(0, -43, -3)
+  | cut(box(1.2, 8, 11), at=[(-25 + 3.8 * i, -43, -3) for i in range(14)])
+  | mat("contact", color=(0.55, 0.53, 0.48), metallic=0.88, roughness=0.36)
+
+# Four chip packages on the board corners.
+chips = box(15, 15, 3, at=[(-34, -26, 4.0), (34, -26, 4.0), (-34, 26, 4.0), (34, 26, 4.0)])
+  | bevel(vertical, 0.8, segs=1)
+  | mat("graphite", color=(0.10, 0.10, 0.115), metallic=0.6, roughness=0.45)
+
+chip_caps = box(9, 9, 0.8, at=[(-34, -26, 5.7), (34, -26, 5.7), (-34, 26, 5.7), (34, 26, 5.7)])
+  | mat("steel", color=(0.58, 0.59, 0.59), metallic=0.9, roughness=0.32)
+
+# Heatsink base and a comb of nine fins.
+sink = box(66, 66, 5)
+  | bevel(vertical, 1.6, segs=1)
+  | move(0, 0, 7.5)
+  | mat("dull", color=(0.46, 0.47, 0.47), metallic=0.85, roughness=0.38)
+
+fins = box(3.0, 58, 20)
+  | move(-28, 0, 19.8)
+  | add(box(3.0, 58, 20) | move(-21, 0, 19.8))
+  | add(box(3.0, 58, 20) | move(-14, 0, 19.8))
+  | add(box(3.0, 58, 20) | move(-7, 0, 19.8))
+  | add(box(3.0, 58, 20) | move(0, 0, 19.8))
+  | add(box(3.0, 58, 20) | move(7, 0, 19.8))
+  | add(box(3.0, 58, 20) | move(14, 0, 19.8))
+  | add(box(3.0, 58, 20) | move(21, 0, 19.8))
+  | add(box(3.0, 58, 20) | move(28, 0, 19.8))
+  | mat("steel", color=(0.62, 0.63, 0.63), metallic=0.92, roughness=0.3)
+
+# Hex badge on the visible face of the heatsink.
+badge = pipe(7.2, 5.4, 1.4, segs=6)
+  | rot(90, 0, 0)
+  | move(0, -33.2, 7.5)
+  | mat("steel", color=(0.70, 0.70, 0.68), metallic=0.9, roughness=0.28)
+
+# Corner fasteners.
+screws = cyl(2.1, 2.4, segs=6, at=[(-46, -36, 3.7), (46, -36, 3.7), (-46, 36, 3.7), (46, 36, 3.7)])
+  | mat("dull", color=(0.40, 0.41, 0.42), metallic=0.82, roughness=0.4)
