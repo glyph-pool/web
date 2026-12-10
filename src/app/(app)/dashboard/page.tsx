@@ -16,6 +16,7 @@ import { ApiFailureNote } from "@/components/features/miner/api-failure-note";
 import { AppPageLoading } from "@/components/features/miner/app-loading";
 import { fetchWorkers } from "@/components/features/miner/api.server";
 import { formatInteger, formatQu } from "@/components/features/ledger/format";
+import { formatHashrate } from "@/components/features/miner/format";
 import {
   fetchBalance,
   fetchPayouts,
@@ -62,6 +63,10 @@ async function Dashboard() {
     (payout) => payout.status === "requested" || payout.status === "approved",
   );
   const pendingTotal = pending.reduce((total, payout) => total + BigInt(payout.amount), 0n);
+  const reportedHashrate = active.reduce((total, rig) => {
+    const value = Number(rig.telemetry?.hashesPerSecond ?? 0);
+    return Number.isFinite(value) ? total + value : total;
+  }, 0);
 
   return (
     <div className="pixel-page">
@@ -93,7 +98,9 @@ async function Dashboard() {
             {rigsError ? "—" : active.length}
           </span>
           <span className="pixel-stat-context">
-            {rigsError ? "Workers unavailable" : `of ${rigs.length} total`}
+            {rigsError
+              ? "Workers unavailable"
+              : `${formatHashrate(String(reportedHashrate))} · of ${rigs.length} total`}
           </span>
         </article>
 

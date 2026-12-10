@@ -40,7 +40,7 @@ import { Label } from "@/components/ui/label";
 
 import { ApiFailureNote } from "./api-failure-note";
 import { poolMutation } from "./api-client";
-import { formatDay, formatTimestamp } from "./format";
+import { deviceSummary, formatDay, formatHashrate, formatTimestamp } from "./format";
 import { parseIssuedRig, parseSingleRig } from "./parsers";
 import { RigCredential } from "./rig-credential";
 import { RigStateBadge } from "./rig-state-badge";
@@ -309,6 +309,24 @@ export function WorkersView({
               : row.original.mode === "pplns"
                 ? "PPLNS"
                 : "Not reported"}
+          </span>
+        ),
+      }),
+      helper.display({
+        id: "hashrate",
+        header: "Hashrate",
+        cell: ({ row }) => (
+          <span className="pixel-num">
+            {formatHashrate(row.original.telemetry?.hashesPerSecond)}
+          </span>
+        ),
+      }),
+      helper.display({
+        id: "devices",
+        header: "Devices",
+        cell: ({ row }) => (
+          <span className="pixel-num text-muted-foreground">
+            {deviceSummary(row.original.telemetry?.devices)}
           </span>
         ),
       }),

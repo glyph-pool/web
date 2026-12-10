@@ -5,6 +5,7 @@ import type {
   OverviewMiner,
   OverviewPool,
   Rig,
+  RigTelemetry,
 } from "./types";
 
 const RIG_TOKEN_PATTERN = /^gpr_[A-Za-z0-9_-]{43}$/;
@@ -20,6 +21,35 @@ function optionalTimestamp(value: unknown): string | null {
 
 function optionalString(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+function parseTelemetry(value: unknown): RigTelemetry | null {
+  if (!isRecord(value)) return null;
+  const epoch = value.epoch;
+  const sampledAt = optionalTimestamp(value.sampledAt);
+  const windowMs = value.windowMs;
+  const hashesPerSecond = requiredString(value.hashesPerSecond);
+  if (
+    typeof epoch !== "number" ||
+    !Number.isInteger(epoch) ||
+    sampledAt === null ||
+    typeof windowMs !== "number" ||
+    !Number.isInteger(windowMs) ||
+    windowMs <= 0 ||
+    hashesPerSecond === null ||
+    !Number.isFinite(Number(hashesPerSecond))
+  ) {
+    return null;
+  }
+  const devices = Array.isArray(value.devices)
+    ? value.devices.flatMap((device) => {
+        if (!isRecord(device)) return [];
+        const id = requiredString(device.id);
+        const rate = requiredString(device.hashesPerSecond);
+        return id && rate && Number.isFinite(Number(rate)) ? [{ id, hashesPerSecond: rate }] : [];
+      })
+    : [];
+  return { epoch, sampledAt, windowMs, hashesPerSecond, devices };
 }
 
 export function parseRig(value: unknown): Rig | null {
@@ -41,6 +71,7 @@ export function parseRig(value: unknown): Rig | null {
       value.mode === "solo" || value.mode === "pplns"
         ? value.mode
         : null,
+    telemetry: value.telemetry === null ? null : parseTelemetry(value.telemetry),
     // Live status and miner version are not part of the rig listing.
   };
 }

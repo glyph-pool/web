@@ -4,6 +4,14 @@
  * the UI can render it as unavailable instead of inventing a number.
  */
 
+export interface RigTelemetry {
+  epoch: number;
+  sampledAt: string;
+  windowMs: number;
+  hashesPerSecond: string;
+  devices: { id: string; hashesPerSecond: string }[];
+}
+
 export interface Rig {
   id: string;
   name: string;
@@ -14,6 +22,8 @@ export interface Rig {
   rotatedAt: string | null;
   /** Effective per-rig mode. The current API does not report it yet. */
   mode?: "solo" | "pplns" | null;
+  /** Latest hashrate snapshot; `null` means the miner has not reported one. */
+  telemetry?: RigTelemetry | null;
 }
 
 export interface OverviewUser {

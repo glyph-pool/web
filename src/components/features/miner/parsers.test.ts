@@ -33,6 +33,31 @@ describe("miner parsers", () => {
     expect(parseRigList({ items: [] })).toBeNull();
   });
 
+  it("parses a hashrate snapshot and rejects malformed telemetry", () => {
+    const parsed = parseRigList({
+      rigs: [
+        rig({
+          telemetry: {
+            epoch: 229,
+            sampledAt: timestamp,
+            windowMs: 5000,
+            hashesPerSecond: "1234.5",
+            devices: [
+              { id: "cpu:0", hashesPerSecond: "617.2" },
+              { id: "cpu:1", hashesPerSecond: "617.3" },
+              { id: "gpu:0", hashesPerSecond: "0" },
+              { id: "", hashesPerSecond: "1" },
+            ],
+          },
+        }),
+        rig({ id: "b", telemetry: { epoch: 1, sampledAt: "bad", hashesPerSecond: "1" } }),
+      ],
+    });
+    expect(parsed?.[0]?.telemetry?.hashesPerSecond).toBe("1234.5");
+    expect(parsed?.[0]?.telemetry?.devices).toHaveLength(3);
+    expect(parsed?.[1]?.telemetry).toBeNull();
+  });
+
   it("rejects a call with an invalid contact timestamp without dropping the rig", () => {
     const parsed = parseRigList({ rigs: [rig({ lastSeenAt: "not-a-date" })] });
     expect(parsed?.[0]?.lastSeenAt).toBeNull();

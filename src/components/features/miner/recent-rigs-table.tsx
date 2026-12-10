@@ -3,7 +3,7 @@
 import { WorkerIdenticon } from "@/components/app/rig-identicon";
 import { DataTable, columnHelper } from "@/components/data-table";
 
-import { formatTimestamp } from "./format";
+import { formatHashrate, formatTimestamp } from "./format";
 import { RigStateBadge } from "./rig-state-badge";
 import type { Rig } from "./types";
 
@@ -31,6 +31,15 @@ const columns = [
     id: "state",
     header: "State",
     cell: ({ row }) => <RigStateBadge rig={row.original} />,
+  }),
+  helper.display({
+    id: "hashrate",
+    header: "Hashrate",
+    cell: ({ row }) => (
+      <span className="pixel-num">
+        {formatHashrate(row.original.telemetry?.hashesPerSecond)}
+      </span>
+    ),
   }),
   helper.display({
     id: "contact",
