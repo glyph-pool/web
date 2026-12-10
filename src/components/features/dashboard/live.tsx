@@ -155,7 +155,7 @@ export function HashrateGraph() {
           <span className="pixel-value-unit">live</span>
         </p>
         <p className="text-xs text-muted-foreground">
-          30-minute window · sampled this visit every 10s
+          10s sampling
         </p>
       </div>
       <div className="mt-4">
@@ -236,20 +236,45 @@ export function PerformancePanel() {
   const endAt = samples[samples.length - 1]?.at ?? 0;
   return (
     <div>
-      <div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 xl:grid-cols-5">
-        {PERFORMANCE_WINDOWS.map((window) => {
-          const average = averageRate(samples, window.ms, endAt);
-          return (
-            <div key={window.label}>
-              <p className="text-xs text-muted-foreground">{window.label}</p>
-              <p className="mt-1 font-mono text-lg text-ink">
-                {average === null ? "—" : formatHashrate(String(average))}
-              </p>
-            </div>
-          );
-        })}
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[20rem] border-collapse text-left">
+          <thead>
+            <tr className="border-b border-[var(--line-soft)] text-[11px] text-muted-foreground">
+              <th scope="col" className="py-1.5 pl-0 pr-3 text-left font-medium">
+                period
+              </th>
+              <th scope="col" className="px-2 py-1.5 text-right font-medium">
+                avg hashrate
+              </th>
+              <th scope="col" className="py-1.5 pl-2 pr-0 text-right font-medium">
+                samples
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {PERFORMANCE_WINDOWS.map((window) => {
+              const average = averageRate(samples, window.ms, endAt);
+              const reported = samples.filter(
+                (sample) => sample.rate !== null && sample.at >= endAt - window.ms,
+              ).length;
+              return (
+                <tr key={window.label} className="border-b border-[var(--line-soft)]">
+                  <td className="py-1.5 pl-0 pr-3 text-xs text-muted-foreground">
+                    {window.label}
+                  </td>
+                  <td className="pixel-num px-2 py-1.5 text-right text-xs text-ink">
+                    {average === null ? "—" : formatHashrate(String(average))}
+                  </td>
+                  <td className="pixel-num py-1.5 pl-2 pr-0 text-right text-[11px] text-muted-foreground">
+                    {reported}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
-      <p className="mt-4 text-xs text-faint">
+      <p className="mt-3 text-[11px] text-faint">
         Sampled this visit. Averages use only polled readings from this page session; longer
         windows stay blank until at least two samples fall inside them.
         {updatedAt === null

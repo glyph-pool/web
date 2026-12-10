@@ -6,7 +6,7 @@ import {
   ServerSquareIcon,
 } from "@solar-icons/react/outline";
 
-import { HudPanel, PixelPageHeader } from "@/components/app/hud";
+import { HudPanel, PixelPageHeader, StatusBadge } from "@/components/app/hud";
 import { RefreshButton } from "@/components/app/refresh-button";
 import { formatInteger } from "@/components/features/ledger/format";
 import type { Credit, CreditsPage } from "@/components/features/ledger/types";
@@ -22,6 +22,7 @@ import {
   devicesFor,
   epochForCredits,
   summarize,
+  type DashboardDevice,
   type WorkerSelection,
 } from "./data";
 import { DashboardLiveProvider, HashrateGraph, PerformancePanel } from "./live";
@@ -91,6 +92,15 @@ function fan(device: RigDevice): string {
   return `${percent} · ${rpm}`;
 }
 
+function sum(values: (number | null)[]): number | null {
+  let total: number | null = null;
+  for (const value of values) {
+    if (value === null || !Number.isFinite(value)) continue;
+    total = (total ?? 0) + value;
+  }
+  return total;
+}
+
 function aggregateMode(rigs: Rig[]): string | null {
   const modes = new Set(
     rigs.map((rig) => rig.mode).filter((mode): mode is "solo" | "pplns" => mode !== null),
@@ -100,62 +110,216 @@ function aggregateMode(rigs: Rig[]): string | null {
   return "mixed";
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
+/** One `label · value` row inside a dense panel; keeps long values on one line. */
+function Kv({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-5">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="pixel-num text-right text-xs text-ink">{value}</dd>
+    <div className="flex items-baseline justify-between gap-4 py-[2px]">
+      <dt className="shrink-0 text-[11px] text-muted-foreground">{label}</dt>
+      <dd className="pixel-num min-w-0 truncate text-right text-xs text-ink" title={value}>
+        {value}
+      </dd>
     </div>
   );
 }
 
-function Reading({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-[11px] text-muted-foreground">{label}</dt>
-      <dd className="pixel-num mt-0.5 text-xs text-ink">{value}</dd>
-    </div>
-  );
-}
+const TH = "whitespace-nowrap px-2 py-1.5 text-right font-medium";
+const TD = "pixel-num whitespace-nowrap px-2 py-1.5 text-right text-xs text-ink-soft";
+const TR = "border-b border-[var(--line-soft)]";
 
-function HardwareCard({ workerName, device, aggregate }: {
-  workerName: string;
-  device: RigDevice;
+function DeviceTable({
+  rows,
+  kind,
+  aggregate,
+}: {
+  rows: DashboardDevice[];
+  kind: "cpu" | "gpu" | "other";
   aggregate: boolean;
 }) {
-  const kind = deviceKind(device);
-  const Icon = kind === "gpu" ? MonitorIcon : CpuIcon;
+  const label = kind === "other" ? "other" : kind;
+  if (rows.length === 0) {
+    return <p className="pixel-inline-note">No {label} device readings were reported.</p>;
+  }
+  const total = sum(
+    rows.map(({ device }) => {
+      const parsed = Number(device.hashesPerSecond);
+      return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+    }),
+  );
+  const power = sum(rows.map(({ device }) => device.powerW));
   return (
-    <article className="rounded-xl bg-[var(--surface-raised)] p-5" data-ascii="surface">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex min-w-0 items-start gap-3">
-          <Icon size={18} className="mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <div className="min-w-0">
-            <h3 className="truncate text-sm font-medium text-ink">
-              {kind === "gpu" ? "GPU" : kind === "cpu" ? "CPU" : "Device"} ·{" "}
-              <span className="pixel-num text-muted-foreground">{device.id}</span>
-            </h3>
-            <p className="mt-0.5 truncate text-xs text-muted-foreground">{text(device.model)}</p>
-            {aggregate ? (
-              <p className="mt-0.5 truncate text-[11px] text-faint">{workerName}</p>
-            ) : null}
-          </div>
-        </div>
-        <p className="pixel-num shrink-0 text-sm text-ink">
-          {rate(Number(device.hashesPerSecond))}
-        </p>
+    <div>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[34rem] border-collapse text-left">
+          <thead>
+            <tr className="border-b border-[var(--line-soft)] text-[11px] text-muted-foreground">
+              <th scope="col" className="py-1.5 pl-0 pr-3 text-left font-medium">
+                # / model
+              </th>
+              <th scope="col" className={TH}>
+                hashrate
+              </th>
+              <th scope="col" className={TH}>
+                util
+              </th>
+              <th scope="col" className={TH}>
+                temp
+              </th>
+              <th scope="col" className={TH}>
+                power
+              </th>
+              {kind === "gpu" ? (
+                <>
+                  <th scope="col" className={TH}>
+                    core
+                  </th>
+                  <th scope="col" className={TH}>
+                    mem clock
+                  </th>
+                  <th scope="col" className={TH}>
+                    memory
+                  </th>
+                </>
+              ) : null}
+              {kind === "cpu" ? (
+                <th scope="col" className={TH}>
+                  threads
+                </th>
+              ) : null}
+              <th scope="col" className="py-1.5 pl-2 pr-0 text-right font-medium">
+                fan
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ workerName, device }, index) => (
+              <tr key={`${workerName}-${device.id}-${index}`} className={TR}>
+                <td className="max-w-[17rem] py-1.5 pl-0 pr-3">
+                  <span className="pixel-num text-xs text-ink">{device.id}</span>
+                  <span className="block truncate text-[11px] text-muted-foreground">
+                    {text(device.model)}
+                    {aggregate ? ` · ${workerName}` : ""}
+                  </span>
+                </td>
+                <td className={TD}>{rate(Number(device.hashesPerSecond))}</td>
+                <td className={TD}>{decimal(device.utilizationPercent, 1, "%")}</td>
+                <td className={TD}>{decimal(device.temperatureC, 1, " °C")}</td>
+                <td className={TD}>{decimal(device.powerW, 1, " W")}</td>
+                {kind === "gpu" ? (
+                  <>
+                    <td className={TD}>{clock(device.coreClockMhz)}</td>
+                    <td className={TD}>{clock(device.memoryClockMhz)}</td>
+                    <td className={TD}>{memory(device)}</td>
+                  </>
+                ) : null}
+                {kind === "cpu" ? <td className={TD}>{count(device.threads)}</td> : null}
+                <td className="pixel-num whitespace-nowrap py-1.5 pl-2 pr-0 text-right text-xs text-ink-soft">
+                  {fan(device)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
-      <dl className="mt-4 grid grid-cols-2 gap-x-5 gap-y-3">
-        <Reading label="utilization" value={decimal(device.utilizationPercent, 1, "%")} />
-        <Reading label="temperature" value={decimal(device.temperatureC, 1, " °C")} />
-        <Reading label="power" value={decimal(device.powerW, 1, " W")} />
-        <Reading label="fan" value={fan(device)} />
-        <Reading label="core clock" value={clock(device.coreClockMhz)} />
-        <Reading label="memory clock" value={clock(device.memoryClockMhz)} />
-        <Reading label="memory" value={memory(device)} />
-        <Reading label="threads" value={count(device.threads)} />
+      <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[11px] text-muted-foreground">
+        <span>
+          total hashrate <span className="pixel-num text-ink">{rate(total)}</span>
+        </span>
+        <span>
+          total power <span className="pixel-num text-ink">{decimal(power, 1, " W")}</span>
+        </span>
+        <span>
+          devices <span className="pixel-num text-ink">{rows.length}</span>
+        </span>
+      </p>
+    </div>
+  );
+}
+
+function UtilizationPanel({
+  devices,
+  aggregate,
+}: {
+  devices: DashboardDevice[];
+  aggregate: boolean;
+}) {
+  if (devices.length === 0) {
+    return <p className="pixel-inline-note">No utilization readings were reported.</p>;
+  }
+  return (
+    <div className="grid gap-1.5">
+      {devices.map(({ workerName, device }, index) => {
+        const utilization = device.utilizationPercent;
+        const width =
+          utilization === null || !Number.isFinite(utilization)
+            ? 0
+            : Math.max(0, Math.min(100, utilization));
+        return (
+          <div key={`${workerName}-${device.id}-${index}`} className="flex items-center gap-3">
+            <span
+              className="pixel-num w-24 shrink-0 truncate text-[11px] text-muted-foreground"
+              title={aggregate ? `${workerName} · ${device.id}` : device.id}
+            >
+              {device.id}
+              {aggregate ? ` · ${workerName}` : ""}
+            </span>
+            <span
+              className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-sm bg-white/[0.08]"
+              aria-hidden="true"
+            >
+              {utilization === null ? null : (
+                <span className="block h-full bg-white/40" style={{ width: `${width}%` }} />
+              )}
+            </span>
+            <span className="pixel-num w-14 shrink-0 text-right text-xs text-ink">
+              {decimal(utilization, 1, "%")}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function PowerPanel({
+  devices,
+  hashrate,
+}: {
+  devices: DashboardDevice[];
+  hashrate: number | null;
+}) {
+  const total = sum(devices.map(({ device }) => device.powerW));
+  const efficiency =
+    hashrate !== null && total !== null && total > 0 ? hashrate / total : null;
+  return (
+    <div>
+      <dl className="grid gap-0.5">
+        <Kv label="total power" value={decimal(total, 1, " W")} />
+        <Kv
+          label="efficiency"
+          value={efficiency === null ? DASH : `${formatHashrate(String(efficiency))}/W`}
+        />
       </dl>
-    </article>
+      {devices.length === 0 ? (
+        <p className="mt-2 pixel-inline-note">No per-device power readings were reported.</p>
+      ) : (
+        <dl className="mt-2 grid gap-0.5 border-t border-[var(--line-soft)] pt-2">
+          {devices.map(({ workerName, device }, index) => (
+            <div
+              key={`${workerName}-${device.id}-${index}`}
+              className="flex items-baseline justify-between gap-4 py-[2px]"
+            >
+              <dt className="min-w-0 truncate text-[11px] text-muted-foreground">
+                {device.id}
+                {device.model ? ` · ${device.model}` : ""}
+              </dt>
+              <dd className="pixel-num shrink-0 text-right text-xs text-ink-soft">
+                {decimal(device.powerW, 1, " W")} · {decimal(device.temperatureC, 1, " °C")}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
   );
 }
 
@@ -234,6 +398,15 @@ function buildLog(
     .slice(0, 14);
 }
 
+const CONTROLS = [
+  { href: "#miner-summary", label: "Summary", hint: "jump" },
+  { href: "#miner-hardware", label: "Hardware", hint: "jump" },
+  { href: "#miner-log", label: "Log", hint: "jump" },
+  { href: "/rigs", label: "Workers", hint: "manage" },
+  { href: "/payouts", label: "Payouts", hint: "ledger" },
+  { href: "/settings", label: "Settings", hint: "account" },
+] as const;
+
 export function DashboardView({
   selection,
   rigs,
@@ -269,18 +442,15 @@ export function DashboardView({
     ? `${count(creditSummary.shares)} shares · ${weight === "not reported" ? DASH : weight} weight`
     : DASH;
   const network = stats?.network ?? null;
-  const networkLine = network
-    ? [
-        `network ${text(network.status)}`,
-        `tick ${count(network.tick)}`,
-        `epoch ${count(network.epoch)}`,
-        network.stale ? "stale" : null,
-      ]
-        .filter((part): part is string => part !== null)
-        .join(" · ")
-    : `pool epoch ${count(poolEpoch)} · phase ${text(details?.phase)}`;
   const logEvents = buildLog(selection, rigs, creditPage?.credits ?? [], accountCreatedAt);
   const workerLabel = selection.rig?.name ?? "All workers";
+  const cpuDevices = devices.filter(({ device }) => deviceKind(device) === "cpu");
+  const gpuDevices = devices.filter(({ device }) => deviceKind(device) === "gpu");
+  const otherDevices = devices.filter(({ device }) => deviceKind(device) === null);
+  const rejectRate =
+    summary.submitted !== null && summary.submitted > 0 && summary.rejected !== null
+      ? `${((summary.rejected / summary.submitted) * 100).toFixed(2)}%`
+      : DASH;
 
   return (
     <DashboardLiveProvider
@@ -288,35 +458,29 @@ export function DashboardView({
       workerId={selection.rig?.id ?? null}
       initialSample={initialSample}
     >
-      <div className="pixel-page">
+      <div className="pixel-page" style={{ gap: "0.75rem" }}>
         <PixelPageHeader
           title="Miner"
-          breadcrumb={[{ label: "Glyph Pool", href: "/dashboard" }, { label: "Miner" }]}
           meta={
-            <>
-              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span>{workerLabel}</span>
-                <span aria-hidden="true">·</span>
-                <span>mode {text(mode)}</span>
-                <span aria-hidden="true">·</span>
-                <span>algorithm {text(details?.algorithm)}</span>
-                <span aria-hidden="true">·</span>
-                <span>
-                  thresholds pool {text(details?.poolThreshold)} · network{" "}
-                  {text(details?.networkThreshold)}
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>{networkLine}</span>
-              </span>
-              <span className="mt-1.5 block font-mono text-[11px] text-faint">
-                connection {text(state)} · epoch {count(epoch)} · job {text(telemetry?.jobId)}
-              </span>
-            </>
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <StatusBadge
+                tone={state === "running" ? "ok" : state === "error" ? "bad" : "idle"}
+              >
+                {text(state)}
+              </StatusBadge>
+              <span>worker {workerLabel}</span>
+              <span aria-hidden="true">·</span>
+              <span>mode {text(mode)}</span>
+              <span aria-hidden="true">·</span>
+              <span>algorithm {text(details?.algorithm)}</span>
+              <span aria-hidden="true">·</span>
+              <span>epoch {count(epoch)}</span>
+            </span>
           }
           actions={
             <>
               <RefreshButton />
-              <Button asChild variant="outline">
+              <Button asChild variant="outline" size="sm">
                 <Link href="/rigs">
                   <ServerSquareIcon size={16} aria-hidden="true" />
                   Manage workers
@@ -326,27 +490,41 @@ export function DashboardView({
           }
         />
 
-        <nav aria-label="Select worker" className="flex flex-wrap items-center gap-2">
+        <nav
+          aria-label="Select worker"
+          className="flex items-center gap-1.5 overflow-x-auto pb-0.5"
+        >
+          <span className="mr-1 shrink-0 text-[11px] text-faint">worker</span>
           <Button
             asChild
             size="sm"
             variant={selection.aggregate ? "default" : "outline"}
+            className="shrink-0"
           >
-            <Link href="/dashboard?worker=all">All workers</Link>
+            <Link href="/dashboard?worker=all" aria-current={selection.aggregate ? "page" : undefined}>
+              All workers
+            </Link>
           </Button>
-          {rigs.map((rig) => (
-            <Button
-              key={rig.id}
-              asChild
-              size="sm"
-              variant={!selection.aggregate && selection.rig?.id === rig.id ? "default" : "outline"}
-            >
-              <Link href={`/dashboard?worker=${encodeURIComponent(rig.id)}`}>
-                {rig.name}
-                {rig.revokedAt !== null ? " (revoked)" : ""}
-              </Link>
-            </Button>
-          ))}
+          {rigs.map((rig) => {
+            const active = !selection.aggregate && selection.rig?.id === rig.id;
+            return (
+              <Button
+                key={rig.id}
+                asChild
+                size="sm"
+                variant={active ? "default" : "outline"}
+                className="shrink-0"
+              >
+                <Link
+                  href={`/dashboard?worker=${encodeURIComponent(rig.id)}`}
+                  aria-current={active ? "page" : undefined}
+                >
+                  {rig.name}
+                  {rig.revokedAt !== null ? " (revoked)" : ""}
+                </Link>
+              </Button>
+            );
+          })}
         </nav>
 
         {rigsError ? (
@@ -363,194 +541,236 @@ export function DashboardView({
           </p>
         ) : null}
 
-        <HudPanel title="Summary" id="miner-summary">
-          <dl className="grid gap-3 sm:grid-cols-2 sm:gap-x-10">
-            <Fact
-              label="worker"
-              value={
-                selection.rig
-                  ? selection.rig.revokedAt !== null
-                    ? "revoked"
-                    : `active${state ? ` · ${state}` : ""}`
-                  : `${count(activeCount)} active`
-              }
+        <HudPanel title="Network" id="miner-network" action={<span className="pixel-num text-[11px] text-faint">generated {stamp(stats?.generatedAt)}</span>}>
+          <dl className="grid gap-x-8 gap-y-0.5 sm:grid-cols-2 xl:grid-cols-4">
+            <Kv label="pool status" value={text(stats?.status)} />
+            <Kv label="version" value={text(stats?.version)} />
+            <Kv label="environment" value={text(stats?.environment)} />
+            <Kv label="pool epoch" value={count(poolEpoch)} />
+            <Kv label="network status" value={text(network?.status)} />
+            <Kv label="tick" value={count(network?.tick)} />
+            <Kv label="network epoch" value={count(network?.epoch)} />
+            <Kv
+              label="stale"
+              value={network?.stale === null || network?.stale === undefined
+                ? DASH
+                : network.stale
+                  ? "yes"
+                  : "no"}
             />
-            <Fact label="last seen" value={stamp(summary.lastSeenAt)} />
-            <Fact label="uptime" value={duration(details?.uptimeSeconds)} />
-            <Fact label="hashrate" value={rate(summary.hashrate)} />
-            <Fact label="attempts" value={count(details?.attempts)} />
-            <Fact label="candidates" value={count(details?.candidates)} />
-            <Fact label="best score" value={text(details?.bestScore)} />
-            <Fact
-              label="accepted / rejected"
-              value={`${count(summary.accepted)} / ${count(summary.rejected)}`}
-            />
-            <Fact
-              label="errors"
-              value={summary.error ? text(summary.error) : DASH}
-            />
+            <Kv label="as of" value={stamp(network?.asOf)} />
           </dl>
-          {summary.errorDetail ? (
-            <p className="mt-4 text-xs text-muted-foreground">{summary.errorDetail}</p>
-          ) : null}
         </HudPanel>
 
-        <HudPanel title="Hashrate" id="miner-hashrate">
-          <div className="grid gap-8 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[3fr_5fr_2fr_3fr]">
+          <HudPanel title="Summary" id="miner-summary" className="xl:col-span-1">
+            <dl className="grid gap-0.5">
+              <Kv label="hashrate" value={rate(summary.hashrate)} />
+              <Kv
+                label="accepted / rejected"
+                value={`${count(summary.accepted)} / ${count(summary.rejected)}`}
+              />
+              <Kv label="reject rate" value={rejectRate} />
+              <Kv label="power" value={decimal(sum(devices.map(({ device }) => device.powerW)), 1, " W")} />
+              <Kv label="uptime" value={duration(details?.uptimeSeconds)} />
+              <Kv label="last seen" value={stamp(summary.lastSeenAt)} />
+              <Kv label="attempts" value={count(details?.attempts)} />
+              <Kv label="candidates" value={count(details?.candidates)} />
+              <Kv label="best score" value={text(details?.bestScore)} />
+              <Kv label="errors" value={summary.error ? text(summary.error) : DASH} />
+            </dl>
+            {summary.errorDetail ? (
+              <p className="mt-2 text-[11px] text-muted-foreground">{summary.errorDetail}</p>
+            ) : null}
+          </HudPanel>
+
+          <HudPanel title="Hashrate · live, 30 min" id="miner-hashrate" className="md:col-span-2 xl:col-span-1">
             <HashrateGraph />
-            <div>
-              <h3 className="text-sm font-medium text-ink">CPU / GPU breakdown</h3>
-              {devices.length === 0 ? (
-                <p className="mt-3 pixel-inline-note">
-                  Per-device hashrate was not reported. The reported total is shown without a
-                  fabricated split.
-                </p>
-              ) : (
-                <dl className="mt-3 grid gap-2.5">
-                  {devices.map(({ workerName, device }, index) => {
-                    const kind = deviceKind(device);
-                    return (
-                      <div
-                        key={`${workerName}-${device.id}-${index}`}
-                        className="flex items-baseline justify-between gap-4"
-                      >
-                        <dt className="min-w-0 truncate text-xs text-muted-foreground">
-                          <span className="pixel-num text-ink">{device.id}</span>
-                          {kind ? ` · ${kind.toUpperCase()}` : ""}
-                          {selection.aggregate ? ` · ${workerName}` : ""}
-                        </dt>
-                        <dd className="pixel-num shrink-0 text-xs text-ink">
-                          {rate(Number(device.hashesPerSecond))}
-                        </dd>
-                      </div>
-                    );
-                  })}
-                </dl>
-              )}
-              <div className="mt-4 flex items-baseline justify-between gap-4">
-                <span className="text-xs text-muted-foreground">total</span>
-                <span className="pixel-num text-sm text-ink">{rate(summary.hashrate)}</span>
-              </div>
-              <div className="mt-2 flex items-baseline justify-between gap-4">
-                <span className="text-xs text-muted-foreground">source</span>
-                <span className="pixel-num max-w-[70%] truncate text-right text-xs text-ink">
-                  {text(details?.endpoint)}
-                </span>
-              </div>
-            </div>
-          </div>
-        </HudPanel>
+          </HudPanel>
 
-        <HudPanel title="Shares" id="miner-shares">
-          <dl className="grid gap-3 sm:grid-cols-2 sm:gap-x-10 lg:grid-cols-4">
-            <Fact label="submitted" value={count(summary.submitted)} />
-            <Fact label="inflight" value={count(details?.shares?.inflight)} />
-            <Fact label="queued" value={count(details?.shares?.queued)} />
-            <Fact label="accepted" value={count(summary.accepted)} />
-            <Fact label="rejected" value={count(summary.rejected)} />
-            <Fact label="stale" value={count(details?.shares?.stale)} />
-            <Fact label="duplicates" value={count(details?.shares?.duplicates)} />
-            <Fact label="provider pending" value={count(details?.shares?.providerPending)} />
-          </dl>
-        </HudPanel>
+          <HudPanel title="Shares" id="miner-shares">
+            <dl className="grid gap-0.5">
+              <Kv label="submitted" value={count(summary.submitted)} />
+              <Kv label="inflight" value={count(details?.shares?.inflight)} />
+              <Kv label="queued" value={count(details?.shares?.queued)} />
+              <Kv label="accepted" value={count(summary.accepted)} />
+              <Kv label="rejected" value={count(summary.rejected)} />
+              <Kv label="stale" value={count(details?.shares?.stale)} />
+              <Kv label="duplicates" value={count(details?.shares?.duplicates)} />
+              <Kv label="provider pending" value={count(details?.shares?.providerPending)} />
+            </dl>
+          </HudPanel>
 
-        <HudPanel title="Pool" id="miner-pool">
-          <dl className="grid gap-3 sm:grid-cols-2 sm:gap-x-10">
-            <Fact label="endpoint" value={text(details?.endpoint)} />
-            <Fact
-              label="worker"
-              value={
-                selection.rig
-                  ? `${selection.rig.name} · ${selection.rig.tokenPrefix}…`
-                  : "all workers"
-              }
-            />
-            <Fact
-              label="epoch progress"
-              value={`worker ${count(telemetry?.epoch)} · pool ${count(poolEpoch)} · phase ${text(details?.phase)}`}
-            />
-            <Fact
-              label="job / deadline"
-              value={`job ${text(telemetry?.jobId)} · deadline ${instant(details?.jobDeadline)}`}
-            />
-            <Fact
-              label="difficulty"
-              value={`pool ${text(details?.poolThreshold)} · network ${text(details?.networkThreshold)}`}
-            />
-            <Fact label="RTT" value={decimal(details?.rttMs, 1, " ms")} />
-            <Fact
-              label={`credits${creditEpoch === null ? "" : ` · epoch ${creditEpoch}`}`}
-              value={creditLine}
-            />
-            <Fact
-              label="pool"
-              value={
-                stats
-                  ? `${text(stats.version)} · ${text(stats.environment)} · ${text(stats.status)}`
-                  : DASH
-              }
-            />
-          </dl>
-        </HudPanel>
+          <HudPanel title="Pool" id="miner-pool">
+            <dl className="grid gap-0.5">
+              <Kv label="endpoint" value={text(details?.endpoint)} />
+              <Kv
+                label="worker"
+                value={
+                  selection.rig
+                    ? `${selection.rig.name} · ${selection.rig.tokenPrefix}…`
+                    : "all workers"
+                }
+              />
+              <Kv
+                label="epoch progress"
+                value={`worker ${count(telemetry?.epoch)} · pool ${count(poolEpoch)}`}
+              />
+              <Kv
+                label="job / deadline"
+                value={`${text(telemetry?.jobId)} · ${instant(details?.jobDeadline)}`}
+              />
+              <Kv
+                label="difficulty"
+                value={`pool ${text(details?.poolThreshold)} · net ${text(details?.networkThreshold)}`}
+              />
+              <Kv label="rtt" value={decimal(details?.rttMs, 1, " ms")} />
+              <Kv
+                label={`credits${creditEpoch === null ? "" : ` · epoch ${creditEpoch}`}`}
+                value={creditLine}
+              />
+            </dl>
+          </HudPanel>
+        </div>
 
-        <HudPanel title="Hardware" id="miner-hardware">
-          {devices.length === 0 ? (
-            <p className="pixel-inline-note">
-              No device readings were reported. Hardware cards appear only for devices present in
-              worker telemetry.
-            </p>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {devices.map(({ workerName, device }, index) => (
-                <HardwareCard
-                  key={`${workerName}-${device.id}-${index}`}
-                  workerName={workerName}
-                  device={device}
-                  aggregate={selection.aggregate}
-                />
-              ))}
-            </div>
-          )}
-        </HudPanel>
+        <div id="miner-hardware" className="grid gap-3 xl:grid-cols-2">
+          <HudPanel
+            title={
+              <span className="inline-flex items-center gap-2">
+                <CpuIcon size={14} className="text-muted-foreground" aria-hidden="true" />
+                CPU
+              </span>
+            }
+            id="miner-cpu"
+          >
+            <DeviceTable rows={cpuDevices} kind="cpu" aggregate={selection.aggregate} />
+          </HudPanel>
 
-        <HudPanel title="Performance" id="miner-performance">
-          <PerformancePanel />
-        </HudPanel>
+          <HudPanel
+            title={
+              <span className="inline-flex items-center gap-2">
+                <MonitorIcon size={14} className="text-muted-foreground" aria-hidden="true" />
+                GPU
+              </span>
+            }
+            id="miner-gpu"
+          >
+            <DeviceTable rows={gpuDevices} kind="gpu" aggregate={selection.aggregate} />
+          </HudPanel>
 
-        <HudPanel title="Log" id="miner-log">
-          {logEvents.length === 0 ? (
-            <p className="pixel-inline-note">No worker or account events are available.</p>
-          ) : (
-            <ol className="grid gap-2.5">
-              {logEvents.map((event, index) => (
-                <li
-                  key={`${event.at}-${index}`}
-                  className="grid gap-x-4 gap-y-1 sm:grid-cols-[10.5rem_minmax(0,1fr)]"
-                >
-                  <span className="pixel-num text-[11px] text-faint">{stamp(event.at)}</span>
-                  <span className="min-w-0 text-xs text-muted-foreground">
-                    <span className={event.tone === "error" ? "text-destructive" : "text-ink"}>
-                      {event.tone === "error" ? (
-                        <DangerTriangleIcon
-                          size={12}
-                          className="mr-1.5 inline align-[-1px]"
-                          aria-hidden="true"
-                        />
+          {otherDevices.length > 0 ? (
+            <HudPanel title="Other devices" id="miner-other" className="xl:col-span-2">
+              <DeviceTable rows={otherDevices} kind="other" aggregate={selection.aggregate} />
+            </HudPanel>
+          ) : null}
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[5fr_5fr_4fr]">
+          <HudPanel title="Performance" id="miner-performance">
+            <PerformancePanel />
+          </HudPanel>
+
+          <HudPanel title="Utilization" id="miner-utilization">
+            <UtilizationPanel devices={devices} aggregate={selection.aggregate} />
+          </HudPanel>
+
+          <HudPanel title="Power & thermals" id="miner-power" className="md:col-span-2 xl:col-span-1">
+            <PowerPanel devices={devices} hashrate={summary.hashrate} />
+          </HudPanel>
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[6fr_3fr_3fr]">
+          <HudPanel title="Log" id="miner-log" className="md:col-span-2 xl:col-span-1">
+            {logEvents.length === 0 ? (
+              <p className="pixel-inline-note">No worker or account events are available.</p>
+            ) : (
+              <ol className="grid gap-1.5">
+                {logEvents.map((event, index) => (
+                  <li
+                    key={`${event.at}-${index}`}
+                    className="grid gap-x-3 sm:grid-cols-[9.5rem_minmax(0,1fr)]"
+                  >
+                    <span className="pixel-num text-[11px] text-faint">{stamp(event.at)}</span>
+                    <span className="min-w-0 text-xs text-muted-foreground">
+                      <span className={event.tone === "error" ? "text-destructive" : "text-ink"}>
+                        {event.tone === "error" ? (
+                          <DangerTriangleIcon
+                            size={12}
+                            className="mr-1.5 inline align-[-1px]"
+                            aria-hidden="true"
+                          />
+                        ) : null}
+                        {event.title}
+                      </span>
+                      {event.detail ? (
+                        <span className="ml-2 break-words font-mono text-[11px] text-faint">{event.detail}</span>
                       ) : null}
-                      {event.title}
                     </span>
-                    {event.detail ? (
-                      <span className="pixel-num ml-2 text-[11px] text-faint">{event.detail}</span>
-                    ) : null}
-                  </span>
-                </li>
+                  </li>
+                ))}
+              </ol>
+            )}
+            <p className="mt-3 text-[11px] text-faint">
+              Built from timestamps returned by the worker and ledger APIs; no client-side events.
+            </p>
+          </HudPanel>
+
+          <HudPanel title="Controls" id="miner-controls">
+            <nav aria-label="Dashboard controls" className="grid gap-0.5">
+              {CONTROLS.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="flex items-baseline justify-between gap-3 rounded px-1 py-1 text-xs text-ink-soft transition-colors hover:bg-white/[0.04] hover:text-ink"
+                >
+                  <span>{item.label}</span>
+                  <span className="text-[11px] text-faint">{item.hint}</span>
+                </Link>
               ))}
-            </ol>
-          )}
-          <p className="mt-4 text-xs text-faint">
-            Built from timestamps returned by the worker and ledger APIs; no client-side events.
-          </p>
-        </HudPanel>
+            </nav>
+            <p className="mt-2 border-t border-[var(--line-soft)] pt-2 text-[11px] text-faint">
+              Manage workers, payouts, and account settings from their own surfaces.
+            </p>
+          </HudPanel>
+
+          <HudPanel title="Config" id="miner-config">
+            <dl className="grid gap-0.5">
+              <Kv label="mode" value={text(mode)} />
+              <Kv label="algorithm" value={text(details?.algorithm)} />
+              <Kv label="phase" value={text(details?.phase)} />
+              <Kv label="backend" value={telemetry?.backend ? text(telemetry.backend) : DASH} />
+              <Kv label="endpoint" value={text(details?.endpoint)} />
+              <Kv label="worker" value={workerLabel} />
+              <Kv label="pool threshold" value={text(details?.poolThreshold)} />
+              <Kv label="network threshold" value={text(details?.networkThreshold)} />
+              <Kv label="credits epoch" value={count(creditEpoch)} />
+            </dl>
+          </HudPanel>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-[var(--line-soft)] pt-2 font-mono text-[11px] text-faint">
+          <span>
+            connection <span className="text-ink-soft">{text(state)}</span>
+          </span>
+          <span>
+            epoch <span className="text-ink-soft">{count(epoch)}</span>
+          </span>
+          <span>
+            hashrate <span className="text-ink-soft">{rate(summary.hashrate)}</span>
+          </span>
+          <span>
+            A/R{" "}
+            <span className="text-ink-soft">
+              {count(summary.accepted)}/{count(summary.rejected)}
+            </span>
+          </span>
+          <span>
+            workers <span className="text-ink-soft">{count(activeCount)}</span>
+          </span>
+          <span className="ml-auto">
+            pool {text(stats?.version)} · {text(stats?.environment)}
+          </span>
+        </div>
       </div>
     </DashboardLiveProvider>
   );
