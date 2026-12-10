@@ -15,6 +15,7 @@ const tabs = [
   { href: "/ops/candidates", label: "Candidates", Icon: ServerSquareIcon },
   { href: "/ops/progress", label: "Progress", Icon: CheckCircleIcon },
   { href: "/ops/scores", label: "Scores", Icon: ChartIcon },
+  { href: "/ops/services", label: "Services", Icon: ServerSquareIcon },
 ];
 
 export function OpsSectionNav({ active }: { active: string }) {
