@@ -19,6 +19,10 @@ function optionalTimestamp(value: unknown): string | null {
   return Number.isNaN(Date.parse(value)) ? null : value;
 }
 
+function nonNegativeInteger(value: unknown): number | null {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
+}
+
 function optionalString(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
 }
@@ -49,7 +53,23 @@ function parseTelemetry(value: unknown): RigTelemetry | null {
         return id && rate && Number.isFinite(Number(rate)) ? [{ id, hashesPerSecond: rate }] : [];
       })
     : [];
-  return { epoch, sampledAt, windowMs, hashesPerSecond, devices };
+  const backend =
+    value.backend === "cpu" || value.backend === "gpu" || value.backend === "auto"
+      ? value.backend
+      : null;
+  const threads =
+    typeof value.threads === "number" && Number.isInteger(value.threads) && value.threads > 0
+      ? value.threads
+      : null;
+  const jobId = optionalString(value.jobId);
+  const shares = isRecord(value.shares)
+    ? {
+        submitted: nonNegativeInteger(value.shares.submitted) ?? 0,
+        accepted: nonNegativeInteger(value.shares.accepted) ?? 0,
+        rejected: nonNegativeInteger(value.shares.rejected) ?? 0,
+      }
+    : null;
+  return { epoch, sampledAt, windowMs, hashesPerSecond, devices, backend, threads, jobId, shares };
 }
 
 export function parseRig(value: unknown): Rig | null {

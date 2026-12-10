@@ -324,11 +324,41 @@ export function WorkersView({
       helper.display({
         id: "devices",
         header: "Devices",
+        cell: ({ row }) => {
+          const telemetry = row.original.telemetry;
+          return (
+            <span className="pixel-num text-muted-foreground">
+              {deviceSummary(telemetry?.devices)}
+              {telemetry?.threads ? ` · ${telemetry.threads} threads` : ""}
+              {telemetry?.backend ? ` · ${telemetry.backend}` : ""}
+            </span>
+          );
+        },
+      }),
+      helper.display({
+        id: "job",
+        header: "Current job",
         cell: ({ row }) => (
           <span className="pixel-num text-muted-foreground">
-            {deviceSummary(row.original.telemetry?.devices)}
+            {row.original.telemetry?.jobId
+              ? `${row.original.telemetry.jobId.slice(0, 8)}…`
+              : "not reported"}
           </span>
         ),
+      }),
+      helper.display({
+        id: "shares",
+        header: "Shares",
+        cell: ({ row }) => {
+          const shares = row.original.telemetry?.shares;
+          return (
+            <span className="pixel-num text-muted-foreground">
+              {shares
+                ? `${shares.accepted} accepted · ${shares.rejected} rejected`
+                : "not reported"}
+            </span>
+          );
+        },
       }),
       helper.display({
         id: "created",

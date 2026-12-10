@@ -10,6 +10,10 @@ export interface RigTelemetry {
   windowMs: number;
   hashesPerSecond: string;
   devices: { id: string; hashesPerSecond: string }[];
+  backend: "cpu" | "gpu" | "auto" | null;
+  threads: number | null;
+  jobId: string | null;
+  shares: { submitted: number; accepted: number; rejected: number } | null;
 }
 
 export interface Rig {
