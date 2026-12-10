@@ -69,7 +69,24 @@ function parseTelemetry(value: unknown): RigTelemetry | null {
         rejected: nonNegativeInteger(value.shares.rejected) ?? 0,
       }
     : null;
-  return { epoch, sampledAt, windowMs, hashesPerSecond, devices, backend, threads, jobId, shares };
+  const state =
+    value.state === "running" || value.state === "idle" || value.state === "error"
+      ? value.state
+      : null;
+  return {
+    epoch,
+    sampledAt,
+    windowMs,
+    hashesPerSecond,
+    devices,
+    backend,
+    threads,
+    jobId,
+    shares,
+    state,
+    errorCode: optionalString(value.errorCode),
+    errorMessage: optionalString(value.errorMessage),
+  };
 }
 
 export function parseRig(value: unknown): Rig | null {

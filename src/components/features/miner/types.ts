@@ -14,6 +14,9 @@ export interface RigTelemetry {
   threads: number | null;
   jobId: string | null;
   shares: { submitted: number; accepted: number; rejected: number } | null;
+  state: "running" | "idle" | "error" | null;
+  errorCode: string | null;
+  errorMessage: string | null;
 }
 
 export interface Rig {

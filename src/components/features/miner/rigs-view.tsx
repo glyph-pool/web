@@ -318,6 +318,9 @@ export function WorkersView({
         cell: ({ row }) => (
           <span className="pixel-num">
             {formatHashrate(row.original.telemetry?.hashesPerSecond)}
+            {row.original.telemetry?.state && row.original.telemetry.state !== "running"
+              ? ` · ${row.original.telemetry.state}`
+              : ""}
           </span>
         ),
       }),
