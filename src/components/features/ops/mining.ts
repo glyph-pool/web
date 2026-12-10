@@ -10,6 +10,9 @@ export type MiningIdentity = {
   qualified: number;
   minScore: string | null;
   maxScore: string | null;
+  providerQualified: boolean;
+  live: boolean;
+  node: string | null;
 };
 
 export type MiningCandidate = {
@@ -80,6 +83,9 @@ function parseIdentity(value: unknown): MiningIdentity | null {
     qualified,
     minScore: numericText(value.minScore),
     maxScore: numericText(value.maxScore),
+    providerQualified: value.providerQualified === true,
+    live: value.live === true,
+    node: text(value.node),
   };
 }
 

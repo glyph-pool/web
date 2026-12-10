@@ -50,10 +50,20 @@ const identityColumns = [
     cell: ({ row }) => <span className="pixel-num block text-right">{formatCount(row.original.shares)}</span>,
   }),
   identityHelper.display({
-    id: "qualified",
-    header: () => <span className="block text-right">Qualified</span>,
-    meta: { sortValue: (row: MiningIdentity) => row.qualified },
-    cell: ({ row }) => <span className="pixel-num block text-right">{formatCount(row.original.qualified)}</span>,
+    id: "provider",
+    header: "Provider",
+    meta: { sortValue: (row: MiningIdentity) => `${row.providerQualified}:${row.live}` },
+    cell: ({ row }) => (
+      <StatusBadge tone={row.original.providerQualified ? "ok" : row.original.live ? "idle" : "warn"}>
+        {row.original.providerQualified ? "qualified" : row.original.live ? "live" : "off"}
+      </StatusBadge>
+    ),
+  }),
+  identityHelper.display({
+    id: "node",
+    header: "Node",
+    meta: { sortValue: (row: MiningIdentity) => row.node ?? "" },
+    cell: ({ row }) => <span className="pixel-num">{row.original.node ?? "—"}</span>,
   }),
   identityHelper.display({
     id: "score",
