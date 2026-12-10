@@ -18,30 +18,6 @@ function HeaderSkeleton({ variant }: { variant: LoadingVariant }) {
   );
 }
 
-function StatCardsSkeleton() {
-  return (
-    <section aria-label="Loading workspace summary" className="pixel-stat-grid">
-      {Array.from({ length: 4 }, (_, index) => (
-        <div
-          key={index}
-          className="pixel-stat-card h-[116px] overflow-hidden sm:h-32"
-          data-ascii="surface"
-        >
-          <AsciiSkeleton
-            variant="scan"
-            lines={1}
-            widths={[86]}
-            animate={index === 0}
-            className="w-full"
-          />
-          <AsciiSkeleton variant="scan" lines={1} widths={[120]} className="mt-auto w-full" />
-          <AsciiSkeleton variant="scan" lines={1} widths={[70]} className="w-full" />
-        </div>
-      ))}
-    </section>
-  );
-}
-
 function TableSkeleton({
   rows,
   headerHeight,
@@ -124,12 +100,11 @@ export function AppPageLoading({
 
       {variant === "dashboard" ? (
         <>
-          <StatCardsSkeleton />
-          <TableSkeleton
-            rows={6}
-            headerHeight={48}
-            rowHeightClass="h-[54px]"
-          />
+          <PanelSkeleton heightClass="h-[176px]" titleWidth={90} />
+          <PanelSkeleton heightClass="h-[300px]" titleWidth={100} />
+          <PanelSkeleton heightClass="h-[188px]" titleWidth={70} />
+          <PanelSkeleton heightClass="h-[240px]" titleWidth={90} />
+          <PanelSkeleton heightClass="h-[176px]" titleWidth={110} />
         </>
       ) : variant === "rigs" ? (
         <TableSkeleton

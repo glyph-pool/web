@@ -53,7 +53,7 @@ export function AppShell({
   const [collapsed, setCollapsed] = useState(false);
 
   const items: AppNavItem[] = [
-    { href: "/dashboard", label: "Overview", icon: <HomeIcon size={18} /> },
+    { href: "/dashboard", label: "Miner", icon: <HomeIcon size={18} /> },
     {
       href: "/rigs",
       label: "Workers",
@@ -86,7 +86,7 @@ export function AppShell({
   const trail = [
     {
       href: "/dashboard",
-      label: "Overview",
+      label: "Miner",
       icon: <HomeIcon size={14} />,
     },
     ...(currentRoute.href === "/dashboard"

@@ -58,6 +58,47 @@ describe("miner parsers", () => {
     expect(parsed?.[1]?.telemetry).toBeNull();
   });
 
+  it("parses telemetry details and leaves absent details null", () => {
+    const details = {
+      algorithm: "bpp9000/1.0.0",
+      endpoint: "wss://api.pool.glyphq.org/gpp/v1",
+      uptimeSeconds: 3600,
+      attempts: 123456,
+      candidates: 12,
+      bestScore: "4100",
+      shares: { inflight: 1, queued: 2, stale: 0, duplicates: 0, providerPending: 1 },
+      jobDeadline: 1765389600000,
+      phase: "mining",
+      poolThreshold: "4350",
+      networkThreshold: "3504",
+      rttMs: 42.5,
+    };
+    const parsed = parseRigList({
+      rigs: [
+        rig({
+          telemetry: {
+            epoch: 1,
+            sampledAt: timestamp,
+            windowMs: 5000,
+            hashesPerSecond: "1",
+            details,
+          },
+        }),
+        rig({
+          id: "b",
+          telemetry: {
+            epoch: 1,
+            sampledAt: timestamp,
+            windowMs: 5000,
+            hashesPerSecond: "1",
+          },
+        }),
+      ],
+    });
+    expect(parsed?.[0]?.telemetry?.details).toMatchObject(details);
+    expect(parsed?.[1]?.telemetry?.details).toBeNull();
+  });
+
   it("rejects a call with an invalid contact timestamp without dropping the rig", () => {
     const parsed = parseRigList({ rigs: [rig({ lastSeenAt: "not-a-date" })] });
     expect(parsed?.[0]?.lastSeenAt).toBeNull();

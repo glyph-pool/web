@@ -4,12 +4,72 @@
  * the UI can render it as unavailable instead of inventing a number.
  */
 
+/**
+ * One device in a hashrate snapshot. The protocol requires only `id` and
+ * `hashesPerSecond`; every hardware reading is optional and stays `null` when
+ * the miner did not report it.
+ */
+export interface RigDevice {
+  id: string;
+  hashesPerSecond: string;
+  kind: "cpu" | "gpu" | null;
+  model: string | null;
+  utilizationPercent: number | null;
+  temperatureC: number | null;
+  powerW: number | null;
+  fanPercent: number | null;
+  fanRpm: number | null;
+  coreClockMhz: number | null;
+  memoryClockMhz: number | null;
+  memoryUsedMb: number | null;
+  memoryTotalMb: number | null;
+  threads: number | null;
+}
+
+/** Lifecycle phase the miner reports for its current job. */
+export type RigPhase = "open" | "mining" | "closing" | "closed";
+
+/**
+ * Queue and verdict counts the miner reports alongside its share totals. Each
+ * counter is `null` when the miner did not report that state; it is not zero.
+ */
+export interface RigShareDetails {
+  inflight: number | null;
+  queued: number | null;
+  stale: number | null;
+  duplicates: number | null;
+  providerPending: number | null;
+}
+
+/**
+ * Operational detail the miner may attach to a hashrate snapshot. Every field
+ * is optional on the wire and normalises to `null` when absent or malformed.
+ */
+export interface RigTelemetryDetails {
+  algorithm: string | null;
+  /** Public GPP endpoint; never a credential. */
+  endpoint: string | null;
+  uptimeSeconds: number | null;
+  attempts: number | null;
+  candidates: number | null;
+  /** Decimal score string, kept verbatim so large values do not lose precision. */
+  bestScore: string | null;
+  shares: RigShareDetails | null;
+  /** Epoch milliseconds. */
+  jobDeadline: number | null;
+  phase: RigPhase | null;
+  /** Decimal threshold strings, kept verbatim. */
+  poolThreshold: string | null;
+  networkThreshold: string | null;
+  rttMs: number | null;
+}
+
 export interface RigTelemetry {
   epoch: number;
   sampledAt: string;
   windowMs: number;
   hashesPerSecond: string;
-  devices: { id: string; hashesPerSecond: string }[];
+  devices: RigDevice[];
   backend: "cpu" | "gpu" | "auto" | null;
   threads: number | null;
   jobId: string | null;
@@ -17,6 +77,7 @@ export interface RigTelemetry {
   state: "running" | "idle" | "error" | null;
   errorCode: string | null;
   errorMessage: string | null;
+  details: RigTelemetryDetails | null;
 }
 
 export interface Rig {

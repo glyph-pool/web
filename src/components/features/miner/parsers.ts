@@ -5,7 +5,10 @@ import type {
   OverviewMiner,
   OverviewPool,
   Rig,
+  RigDevice,
+  RigShareDetails,
   RigTelemetry,
+  RigTelemetryDetails,
 } from "./types";
 
 const RIG_TOKEN_PATTERN = /^gpr_[A-Za-z0-9_-]{43}$/;
@@ -25,6 +28,87 @@ function nonNegativeInteger(value: unknown): number | null {
 
 function optionalString(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+function optionalFiniteNumber(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function parseDevice(value: unknown): RigDevice | null {
+  if (!isRecord(value)) return null;
+  const id = requiredString(value.id);
+  const hashesPerSecond = requiredString(value.hashesPerSecond);
+  if (!id || !hashesPerSecond || !Number.isFinite(Number(hashesPerSecond))) return null;
+  return {
+    id,
+    hashesPerSecond,
+    kind: value.kind === "cpu" || value.kind === "gpu" ? value.kind : null,
+    model: optionalString(value.model),
+    utilizationPercent: optionalFiniteNumber(value.utilizationPercent),
+    temperatureC: optionalFiniteNumber(value.temperatureC),
+    powerW: optionalFiniteNumber(value.powerW),
+    fanPercent: optionalFiniteNumber(value.fanPercent),
+    fanRpm: optionalFiniteNumber(value.fanRpm),
+    coreClockMhz: optionalFiniteNumber(value.coreClockMhz),
+    memoryClockMhz: optionalFiniteNumber(value.memoryClockMhz),
+    memoryUsedMb: optionalFiniteNumber(value.memoryUsedMb),
+    memoryTotalMb: optionalFiniteNumber(value.memoryTotalMb),
+    threads:
+      typeof value.threads === "number" && Number.isInteger(value.threads) && value.threads > 0
+        ? value.threads
+        : null,
+  };
+}
+
+/** Decimal strings such as scores and thresholds, validated without coercion. */
+function optionalDecimalString(value: unknown): string | null {
+  if (typeof value !== "string" || value.length === 0 || value.trim() !== value) return null;
+  return Number.isFinite(Number(value)) ? value : null;
+}
+
+function parseShareDetails(value: unknown): RigShareDetails | null {
+  if (!isRecord(value)) return null;
+  const shares: RigShareDetails = {
+    inflight: nonNegativeInteger(value.inflight),
+    queued: nonNegativeInteger(value.queued),
+    stale: nonNegativeInteger(value.stale),
+    duplicates: nonNegativeInteger(value.duplicates),
+    providerPending: nonNegativeInteger(value.providerPending),
+  };
+  return Object.values(shares).some((count) => count !== null) ? shares : null;
+}
+
+function parseDetails(value: unknown): RigTelemetryDetails | null {
+  if (!isRecord(value)) return null;
+  const phase =
+    value.phase === "open" ||
+    value.phase === "mining" ||
+    value.phase === "closing" ||
+    value.phase === "closed"
+      ? value.phase
+      : null;
+  return {
+    algorithm: optionalString(value.algorithm),
+    endpoint: optionalString(value.endpoint),
+    uptimeSeconds:
+      typeof value.uptimeSeconds === "number" &&
+      Number.isFinite(value.uptimeSeconds) &&
+      value.uptimeSeconds >= 0
+        ? value.uptimeSeconds
+        : null,
+    attempts: nonNegativeInteger(value.attempts),
+    candidates: nonNegativeInteger(value.candidates),
+    bestScore: optionalDecimalString(value.bestScore),
+    shares: parseShareDetails(value.shares),
+    jobDeadline: nonNegativeInteger(value.jobDeadline),
+    phase,
+    poolThreshold: optionalDecimalString(value.poolThreshold),
+    networkThreshold: optionalDecimalString(value.networkThreshold),
+    rttMs:
+      typeof value.rttMs === "number" && Number.isFinite(value.rttMs) && value.rttMs >= 0
+        ? value.rttMs
+        : null,
+  };
 }
 
 function parseTelemetry(value: unknown): RigTelemetry | null {
@@ -47,10 +131,8 @@ function parseTelemetry(value: unknown): RigTelemetry | null {
   }
   const devices = Array.isArray(value.devices)
     ? value.devices.flatMap((device) => {
-        if (!isRecord(device)) return [];
-        const id = requiredString(device.id);
-        const rate = requiredString(device.hashesPerSecond);
-        return id && rate && Number.isFinite(Number(rate)) ? [{ id, hashesPerSecond: rate }] : [];
+        const parsed = parseDevice(device);
+        return parsed ? [parsed] : [];
       })
     : [];
   const backend =
@@ -86,6 +168,7 @@ function parseTelemetry(value: unknown): RigTelemetry | null {
     state,
     errorCode: optionalString(value.errorCode),
     errorMessage: optionalString(value.errorMessage),
+    details: parseDetails(value.details),
   };
 }
 

@@ -38,8 +38,8 @@ export const OPEN_COMMAND_MENU_EVENT = "glyph-pool:open-command-menu";
 const routes = [
   {
     href: "/dashboard",
-    label: "Overview",
-    keywords: ["dashboard", "home", "stats", "hashrate"],
+    label: "Miner",
+    keywords: ["dashboard", "home", "stats", "hashrate", "miner"],
     Icon: HomeIcon,
   },
   {
