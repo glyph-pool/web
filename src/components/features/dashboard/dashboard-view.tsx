@@ -575,9 +575,9 @@ export function DashboardView({
               <Kv label="power" value={decimal(sum(devices.map(({ device }) => device.powerW)), 1, " W")} />
               <Kv label="uptime" value={duration(details?.uptimeSeconds)} />
               <Kv label="last seen" value={stamp(summary.lastSeenAt)} />
-              <Kv label="attempts" value={count(details?.attempts)} />
-              <Kv label="candidates" value={count(details?.candidates)} />
-              <Kv label="best score" value={text(details?.bestScore)} />
+              <Kv label="job attempts" value={count(details?.attempts)} />
+              <Kv label="job candidates" value={count(details?.candidates)} />
+              <Kv label="job best" value={text(details?.bestScore)} />
               <Kv label="errors" value={summary.error ? text(summary.error) : DASH} />
             </dl>
             {summary.errorDetail ? (
