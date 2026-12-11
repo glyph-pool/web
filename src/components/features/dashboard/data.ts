@@ -108,10 +108,16 @@ export function summarize(selection: WorkerSelection, rigs: Rig[]): DashboardSum
   const errorRigs = rigs.filter(
     (rig) => rig.revokedAt === null && (rig.telemetry?.errorCode || rig.telemetry?.state === "error"),
   );
+  const lastSeenAt = rigs
+    .filter((rig) => rig.revokedAt === null)
+    .map((rig) => rig.lastSeenAt)
+    .filter((value): value is string => value !== null)
+    .sort()
+    .at(-1) ?? null;
   return {
     ...counters,
     state: states.size === 0 ? null : states.size === 1 ? [...states][0] ?? null : "mixed",
-    lastSeenAt: null,
+    lastSeenAt,
     error:
       errorRigs.length > 0
         ? `${errorRigs.length} worker${errorRigs.length === 1 ? "" : "s"}`

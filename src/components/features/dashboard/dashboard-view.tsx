@@ -447,9 +447,10 @@ export function DashboardView({
   const cpuDevices = devices.filter(({ device }) => deviceKind(device) === "cpu");
   const gpuDevices = devices.filter(({ device }) => deviceKind(device) === "gpu");
   const otherDevices = devices.filter(({ device }) => deviceKind(device) === null);
+  const settled = (summary.accepted ?? 0) + (summary.rejected ?? 0);
   const rejectRate =
-    summary.submitted !== null && summary.submitted > 0 && summary.rejected !== null
-      ? `${((summary.rejected / summary.submitted) * 100).toFixed(2)}%`
+    summary.rejected !== null && settled > 0
+      ? `${((summary.rejected / settled) * 100).toFixed(2)}%`
       : DASH;
 
   return (
