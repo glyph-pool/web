@@ -150,12 +150,13 @@ export default function HomePage() {
             <div data-reveal>
               <h3 className="text-[22px] font-medium tracking-[-0.02em] text-foreground">PPLNS</h3>
               <p className="mt-3 text-[16px] leading-[1.8] text-muted-foreground">
-                Confirmed work for the epoch is split by frozen weights. A lower provider error count
-                and a higher shift raise a share&apos;s weight. The mode is stored per share, so
-                changing it later does not rewrite earlier credit.
+                Confirmed work for the epoch is split by frozen weights. Lower error, higher shift,
+                improvement over the parent, and deeper descent all raise a share&apos;s weight.
+                Payouts settle at the next epoch after the work epoch.
               </p>
               <p className="marketing-code mt-6 overflow-x-auto px-5 py-4 font-mono text-[12.5px] leading-relaxed text-ink-soft">
-                weight = max(8760 - providerScore, 1) × (shift + 1)
+                weight = max(threshold − score + 1, 1) × (1 + 4·shift)
+                       × (1 + errorGain / 64) × (1 + 8·shiftGain) × (1 + depth / 16)
               </p>
             </div>
           </div>

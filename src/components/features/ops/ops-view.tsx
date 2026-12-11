@@ -651,8 +651,14 @@ export function OpsView(props: OpsViewProps) {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="settlement-fee">Fee in bps</Label>
-                <Input id="settlement-fee" name="feeBps" inputMode="numeric" pattern="[0-9]*" />
+                <Label htmlFor="settlement-fee">Pool fee (bps)</Label>
+                <Input
+                  id="settlement-fee"
+                  name="feeBps"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  defaultValue="600"
+                />
               </div>
             </div>
             <div className="space-y-2">
