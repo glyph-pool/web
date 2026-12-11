@@ -16,13 +16,13 @@ const targets = [
     platform: "linux-x64",
     detail: "Linux x86_64 · glibc",
     note: "AVX-512, AVX2, or scalar scorer",
-    install: "curl -fsSL https://raw.githubusercontent.com/glyph-pool/miner/main/install.sh | sh",
+    install: "curl -fsSL https://miner.pool.glyphq.org/install.sh | sh",
   },
   {
     platform: "windows-x64",
     detail: "Windows 10/11 x64",
     note: "AVX-512, AVX2, or scalar scorer",
-    install: "irm https://raw.githubusercontent.com/glyph-pool/miner/main/install.ps1 | iex",
+    install: "irm https://miner.pool.glyphq.org/install.ps1 | iex",
   },
 ];
 
