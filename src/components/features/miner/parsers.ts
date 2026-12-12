@@ -9,6 +9,7 @@ import type {
   RigShareDetails,
   RigTelemetry,
   RigTelemetryDetails,
+  RigTelemetryLane,
 } from "./types";
 
 const RIG_TOKEN_PATTERN = /^gpr_[A-Za-z0-9_-]{43}$/;
@@ -111,6 +112,35 @@ function parseDetails(value: unknown): RigTelemetryDetails | null {
   };
 }
 
+function parseLane(value: unknown): RigTelemetryLane | null {
+  if (!isRecord(value)) return null;
+  const lane = value.lane;
+  const hashesPerSecond = requiredString(value.hashesPerSecond);
+  const updatedAt = optionalTimestamp(value.updatedAt);
+  if (
+    typeof lane !== "number" ||
+    !Number.isInteger(lane) ||
+    lane < 0 ||
+    hashesPerSecond === null ||
+    !Number.isFinite(Number(hashesPerSecond)) ||
+    updatedAt === null
+  ) {
+    return null;
+  }
+  const state =
+    value.state === "running" || value.state === "idle" || value.state === "error"
+      ? value.state
+      : null;
+  return {
+    lane,
+    identity: optionalString(value.identity),
+    jobId: optionalString(value.jobId),
+    state,
+    hashesPerSecond,
+    updatedAt,
+  };
+}
+
 function parseTelemetry(value: unknown): RigTelemetry | null {
   if (!isRecord(value)) return null;
   const epoch = value.epoch;
@@ -132,6 +162,12 @@ function parseTelemetry(value: unknown): RigTelemetry | null {
   const devices = Array.isArray(value.devices)
     ? value.devices.flatMap((device) => {
         const parsed = parseDevice(device);
+        return parsed ? [parsed] : [];
+      })
+    : [];
+  const lanes = Array.isArray(value.lanes)
+    ? value.lanes.flatMap((lane) => {
+        const parsed = parseLane(lane);
         return parsed ? [parsed] : [];
       })
     : [];
@@ -161,6 +197,7 @@ function parseTelemetry(value: unknown): RigTelemetry | null {
     windowMs,
     hashesPerSecond,
     devices,
+    lanes,
     backend,
     threads,
     jobId,

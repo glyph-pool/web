@@ -25,6 +25,7 @@ import { RefreshButton } from "@/components/app/refresh-button";
 import { WorkerIdenticon } from "@/components/app/rig-identicon";
 import { RowActionMenu } from "@/components/app/row-action-menu";
 import { DataTable, columnHelper } from "@/components/data-table";
+import { shortValue } from "@/components/features/ledger/format";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -334,6 +335,31 @@ export function WorkersView({
               {deviceSummary(telemetry?.devices)}
               {telemetry?.threads ? ` · ${telemetry.threads} threads` : ""}
               {telemetry?.backend ? ` · ${telemetry.backend}` : ""}
+            </span>
+          );
+        },
+      }),
+      helper.display({
+        id: "lanes",
+        header: "Lanes",
+        cell: ({ row }) => {
+          const lanes = row.original.telemetry?.lanes ?? [];
+          if (lanes.length === 0) {
+            return <span className="pixel-num text-muted-foreground">not reported</span>;
+          }
+          return (
+            <span className="flex flex-col gap-0.5">
+              {lanes.map((lane) => (
+                <span
+                  key={lane.lane}
+                  className="pixel-num text-[11px] text-muted-foreground"
+                  title={`${lane.identity ?? "no identity"} · ${lane.jobId ?? "no job"}`}
+                >
+                  L{lane.lane} ·{" "}
+                  {lane.identity ? shortValue(lane.identity, 6) : "no identity"} ·{" "}
+                  {lane.jobId ? shortValue(lane.jobId, 6) : "no job"}
+                </span>
+              ))}
             </span>
           );
         },

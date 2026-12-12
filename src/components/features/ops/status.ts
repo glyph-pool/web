@@ -6,9 +6,22 @@ function text(value: unknown): string | null {
 function integer(value: unknown): number | null {
   return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
 }
+function timestamp(value: unknown): string | null {
+  if (typeof value !== "string" || value.length === 0) return null;
+  return Number.isNaN(Date.parse(value)) ? null : value;
+}
 function record(value: unknown): Record<string, unknown> | null {
   return isRecord(value) ? value : null;
 }
+
+export type OperatorLane = {
+  lane: number;
+  identity: string | null;
+  jobId: string | null;
+  state: string | null;
+  hashesPerSecond: string | null;
+  updatedAt: string | null;
+};
 
 export type OperatorTelemetry = {
   rigId: string;
@@ -24,6 +37,7 @@ export type OperatorTelemetry = {
   updatedAt: string | null;
   lastSeenAt: string | null;
   revokedAt: string | null;
+  lanes: OperatorLane[];
 };
 
 export type OperatorStatus = {
@@ -39,6 +53,21 @@ export type OperatorStatus = {
   provider: { assignments: number; liveAssignments: number; qualified: number; leases: number; activeLeases: number };
   engine: { nodes: number | null; lines: number | null; plans: number | null; episodes: number | null };
 };
+
+function parseLane(value: unknown): OperatorLane | null {
+  const row = record(value);
+  if (!row) return null;
+  const lane = integer(row.lane);
+  if (lane === null) return null;
+  return {
+    lane,
+    identity: text(row.identity),
+    jobId: text(row.jobId),
+    state: text(row.state),
+    hashesPerSecond: text(row.hashesPerSecond),
+    updatedAt: timestamp(row.updatedAt),
+  };
+}
 
 function parseTelemetry(value: unknown): OperatorTelemetry | null {
   const row = record(value);
@@ -60,6 +89,12 @@ function parseTelemetry(value: unknown): OperatorTelemetry | null {
     updatedAt: text(row.updatedAt),
     lastSeenAt: text(row.lastSeenAt),
     revokedAt: text(row.revokedAt),
+    lanes: Array.isArray(row.lanes)
+      ? row.lanes.flatMap((lane) => {
+          const parsed = parseLane(lane);
+          return parsed ? [parsed] : [];
+        })
+      : [],
   };
 }
 

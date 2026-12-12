@@ -138,12 +138,21 @@ async function Content() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[12px]">
-                <thead><tr><th>rig</th><th>state</th><th>backend</th><th>threads</th><th>hashrate</th><th>epoch</th><th>job</th><th>accepted</th><th>rejected</th><th>updated</th></tr></thead>
+                <thead><tr><th>rig</th><th>state</th><th>backend</th><th>threads</th><th>hashrate</th><th>epoch</th><th>job</th><th>lanes</th><th>accepted</th><th>rejected</th><th>updated</th></tr></thead>
                 <tbody>
                   {status.telemetry.map((row) => (
                     <tr key={row.rigId}>
                       <td>{row.rigName}</td><td>{value(row.state)}</td><td>{value(row.backend)}</td><td>{value(row.threads)}</td>
                       <td>{value(row.hashesPerSecond)}</td><td>{value(row.epoch)}</td><td>{value(row.jobId)}</td>
+                      <td>
+                        {row.lanes.length === 0
+                          ? "not reported"
+                          : row.lanes.map((lane) => (
+                              <div key={lane.lane}>
+                                L{lane.lane} · {value(lane.identity)} · {value(lane.jobId)}
+                              </div>
+                            ))}
+                      </td>
                       <td>{value(row.accepted)}</td><td>{value(row.rejected)}</td><td>{value(row.updatedAt)}</td>
                     </tr>
                   ))}

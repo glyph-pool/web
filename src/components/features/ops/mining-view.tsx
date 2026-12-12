@@ -66,6 +66,30 @@ const identityColumns = [
     cell: ({ row }) => <span className="pixel-num">{row.original.node ?? "—"}</span>,
   }),
   identityHelper.display({
+    id: "lanes",
+    header: "Lanes",
+    meta: { sortValue: (row: MiningIdentity) => row.lanes.length },
+    cell: ({ row }) => {
+      const lanes = row.original.lanes;
+      if (lanes.length === 0) {
+        return <span className="pixel-num text-muted-foreground">—</span>;
+      }
+      return (
+        <span className="flex flex-col gap-0.5">
+          {lanes.map((lane) => (
+            <span
+              key={`${lane.rigId}:${lane.lane}`}
+              className="pixel-num text-[11px] text-muted-foreground"
+              title={`${lane.rigId} · ${lane.jobId}`}
+            >
+              L{lane.lane} · {shortValue(lane.rigId, 4)} · {shortValue(lane.jobId, 6)}
+            </span>
+          ))}
+        </span>
+      );
+    },
+  }),
+  identityHelper.display({
     id: "score",
     header: () => <span className="block text-right">Score range</span>,
     meta: { sortValue: (row: MiningIdentity) => Number(row.minScore ?? 0) },

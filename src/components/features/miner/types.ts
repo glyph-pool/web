@@ -64,12 +64,22 @@ export interface RigTelemetryDetails {
   rttMs: number | null;
 }
 
+export interface RigTelemetryLane {
+  lane: number;
+  identity: string | null;
+  jobId: string | null;
+  state: "running" | "idle" | "error" | null;
+  hashesPerSecond: string;
+  updatedAt: string;
+}
+
 export interface RigTelemetry {
   epoch: number;
   sampledAt: string;
   windowMs: number;
   hashesPerSecond: string;
   devices: RigDevice[];
+  lanes: RigTelemetryLane[];
   backend: "cpu" | "gpu" | "auto" | null;
   threads: number | null;
   jobId: string | null;

@@ -1,5 +1,11 @@
 import { isRecord } from "../miner/guards";
 
+export type MiningLane = {
+  lane: number;
+  rigId: string;
+  jobId: string;
+};
+
 export type MiningIdentity = {
   identity: string;
   epoch: number;
@@ -13,6 +19,8 @@ export type MiningIdentity = {
   providerQualified: boolean;
   live: boolean;
   node: string | null;
+  /** Latest job per lane for this identity, sorted by lane. */
+  lanes: MiningLane[];
 };
 
 export type MiningCandidate = {
@@ -63,6 +71,15 @@ function timestamp(value: unknown): string | null {
   return Number.isNaN(Date.parse(value)) ? null : new Date(value).toISOString();
 }
 
+function parseLane(value: unknown): MiningLane | null {
+  if (!isRecord(value)) return null;
+  const lane = integer(value.lane);
+  const rigId = text(value.rigId);
+  const jobId = text(value.jobId);
+  if (lane === null || !rigId || !jobId) return null;
+  return { lane, rigId, jobId };
+}
+
 function parseIdentity(value: unknown): MiningIdentity | null {
   if (!isRecord(value)) return null;
   const identity = text(value.identity);
@@ -86,6 +103,12 @@ function parseIdentity(value: unknown): MiningIdentity | null {
     providerQualified: value.providerQualified === true,
     live: value.live === true,
     node: text(value.node),
+    lanes: Array.isArray(value.lanes)
+      ? value.lanes.flatMap((lane) => {
+          const parsed = parseLane(lane);
+          return parsed ? [parsed] : [];
+        })
+      : [],
   };
 }
 
