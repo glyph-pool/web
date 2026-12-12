@@ -563,6 +563,20 @@ export function DashboardView({
           </dl>
         </HudPanel>
 
+        <HudPanel
+          title="Projected epoch revenue"
+          id="miner-projected-revenue"
+          action={<span className="pixel-num text-[11px] text-faint">{text(stats?.revenue?.formula)}</span>}
+        >
+          <dl className="grid gap-x-8 gap-y-0.5 sm:grid-cols-2 xl:grid-cols-4">
+            <Kv label="epoch" value={count(stats?.revenue?.epoch)} />
+            <Kv label="qualified seats" value={count(stats?.revenue?.qualifiedSeats)} />
+            <Kv label="gross" value={`${formatInteger(stats?.revenue?.gross)} QU`} />
+            <Kv label="treasury fee" value={`${formatInteger(stats?.revenue?.fee)} QU`} />
+            <Kv label="net" value={`${formatInteger(stats?.revenue?.net)} QU`} />
+          </dl>
+        </HudPanel>
+
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[3fr_5fr_2fr_3fr]">
           <HudPanel title="Summary" id="miner-summary" className="xl:col-span-1">
             <dl className="grid gap-0.5">

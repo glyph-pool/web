@@ -12,6 +12,15 @@ export interface DashboardNetwork {
 }
 
 /** Public pool context. Counts are pool-wide, never this account's. */
+export interface DashboardRevenue {
+  epoch: number | null;
+  qualifiedSeats: number;
+  gross: string;
+  fee: string;
+  net: string;
+  formula: string;
+}
+
 export interface DashboardPoolStats {
   status: string | null;
   version: string | null;
@@ -19,6 +28,7 @@ export interface DashboardPoolStats {
   epoch: number | null;
   generatedAt: string | null;
   network: DashboardNetwork | null;
+  revenue: DashboardRevenue | null;
 }
 
 function optionalString(value: unknown): string | null {
@@ -44,6 +54,30 @@ function parseNetwork(value: unknown): DashboardNetwork | null {
   };
 }
 
+function optionalAmount(value: unknown): string | null {
+  return typeof value === "string" && /^[0-9]+$/.test(value) ? value : null;
+}
+
+function parseRevenue(value: unknown): DashboardRevenue | null {
+  if (!isRecord(value)) return null;
+  const gross = optionalAmount(value.gross);
+  const fee = optionalAmount(value.fee);
+  const net = optionalAmount(value.net);
+  const seats = optionalInteger(value.qualifiedSeats);
+  const formula = optionalString(value.formula);
+  if (gross === null || fee === null || net === null || seats === null || formula === null) {
+    return null;
+  }
+  return {
+    epoch: optionalInteger(value.epoch),
+    qualifiedSeats: seats,
+    gross,
+    fee,
+    net,
+    formula,
+  };
+}
+
 function parsePublicStats(value: unknown): DashboardPoolStats | null {
   if (!isRecord(value)) return null;
   return {
@@ -53,6 +87,7 @@ function parsePublicStats(value: unknown): DashboardPoolStats | null {
     epoch: optionalInteger(value.epoch),
     generatedAt: optionalTimestamp(value.generatedAt),
     network: parseNetwork(value.network),
+    revenue: parseRevenue(value.revenue),
   };
 }
 
