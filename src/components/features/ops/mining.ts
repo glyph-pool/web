@@ -3,7 +3,12 @@ import { isRecord } from "../miner/guards";
 export type MiningLane = {
   lane: number;
   rigId: string;
+  identity: string | null;
   jobId: string;
+  state: string | null;
+  intent: string | null;
+  leaseExpiresAt: string | null;
+  policyArm: string | null;
 };
 
 export type MiningIdentity = {
@@ -19,6 +24,13 @@ export type MiningIdentity = {
   providerQualified: boolean;
   live: boolean;
   node: string | null;
+  eligible: boolean | null;
+  /** Record tuple: higher shift wins, then lower error; tick is provenance. */
+  bestShift: number | null;
+  bestError: string | null;
+  bestTick: number | null;
+  recordGap: number | null;
+  policyArm: string | null;
   /** Latest job per lane for this identity, sorted by lane. */
   lanes: MiningLane[];
 };
@@ -35,6 +47,36 @@ export type MiningCandidate = {
   providerState: string | null;
   shift: number | null;
   receivedAt: string;
+  recordCandidate: boolean;
+  onchainTick: number | null;
+  onchainIndex: number | null;
+};
+
+export type MiningRecordFunnel = {
+  poolAccepted: number;
+  providerAccepted: number;
+  onchain: number;
+  recordCandidates: number;
+  records: number;
+  acceptedLastHour: number;
+  recordsLastHour: number;
+};
+
+export type MiningQueue = {
+  ready: number | null;
+  processing: number | null;
+  dead: number | null;
+  p95WaitMs: number | null;
+  admissionRejected: number | null;
+};
+
+export type MiningPolicy = {
+  experimentId: string | null;
+  arm: string | null;
+  schedulerVersion: string | null;
+  parentPolicy: string | null;
+  queuePolicy: string | null;
+  arms: { arm: string; jobs: number }[];
 };
 
 export type MiningOverview = {
@@ -51,6 +93,9 @@ export type MiningOverview = {
     qualifiedIdentities: number;
   };
   scores: { min: string | null; average: string | null; max: string | null };
+  records: MiningRecordFunnel | null;
+  queue: MiningQueue | null;
+  policy: MiningPolicy | null;
   generatedAt: string;
 };
 
@@ -77,7 +122,16 @@ function parseLane(value: unknown): MiningLane | null {
   const rigId = text(value.rigId);
   const jobId = text(value.jobId);
   if (lane === null || !rigId || !jobId) return null;
-  return { lane, rigId, jobId };
+  return {
+    lane,
+    rigId,
+    identity: text(value.identity),
+    jobId,
+    state: text(value.state),
+    intent: text(value.intent),
+    leaseExpiresAt: timestamp(value.leaseExpiresAt),
+    policyArm: text(value.policyArm),
+  };
 }
 
 function parseIdentity(value: unknown): MiningIdentity | null {
@@ -103,6 +157,12 @@ function parseIdentity(value: unknown): MiningIdentity | null {
     providerQualified: value.providerQualified === true,
     live: value.live === true,
     node: text(value.node),
+    eligible: typeof value.eligible === "boolean" ? value.eligible : null,
+    bestShift: integer(value.bestShift),
+    bestError: numericText(value.bestError),
+    bestTick: integer(value.bestTick),
+    recordGap: integer(value.recordGap),
+    policyArm: text(value.policyArm),
     lanes: Array.isArray(value.lanes)
       ? value.lanes.flatMap((lane) => {
           const parsed = parseLane(lane);
@@ -132,6 +192,72 @@ function parseCandidate(value: unknown): MiningCandidate | null {
     providerState: text(value.providerState),
     shift: typeof value.shift === "number" && Number.isInteger(value.shift) ? value.shift : null,
     receivedAt,
+    recordCandidate: value.recordCandidate === true,
+    onchainTick: integer(value.onchainTick),
+    onchainIndex: integer(value.onchainIndex),
+  };
+}
+
+function parseRecords(value: unknown): MiningRecordFunnel | null {
+  if (!isRecord(value)) return null;
+  const counts = [
+    value.poolAccepted,
+    value.providerAccepted,
+    value.onchain,
+    value.recordCandidates,
+    value.records,
+    value.acceptedLastHour,
+    value.recordsLastHour,
+  ].map(integer);
+  if (counts.some((count) => count === null)) return null;
+  const [
+    poolAccepted,
+    providerAccepted,
+    onchain,
+    recordCandidates,
+    records,
+    acceptedLastHour,
+    recordsLastHour,
+  ] = counts as number[];
+  return {
+    poolAccepted,
+    providerAccepted,
+    onchain,
+    recordCandidates,
+    records,
+    acceptedLastHour,
+    recordsLastHour,
+  };
+}
+
+function parseQueue(value: unknown): MiningQueue | null {
+  if (!isRecord(value)) return null;
+  return {
+    ready: integer(value.ready),
+    processing: integer(value.processing),
+    dead: integer(value.dead),
+    p95WaitMs: integer(value.p95WaitMs),
+    admissionRejected: integer(value.admissionRejected),
+  };
+}
+
+function parsePolicy(value: unknown): MiningPolicy | null {
+  if (!isRecord(value)) return null;
+  const arms = Array.isArray(value.arms)
+    ? value.arms.flatMap((entry) => {
+        if (!isRecord(entry)) return [];
+        const arm = text(entry.arm);
+        const jobs = integer(entry.jobs);
+        return arm && jobs !== null ? [{ arm, jobs }] : [];
+      })
+    : [];
+  return {
+    experimentId: text(value.experimentId),
+    arm: text(value.arm),
+    schedulerVersion: text(value.schedulerVersion),
+    parentPolicy: text(value.parentPolicy),
+    queuePolicy: text(value.queuePolicy),
+    arms,
   };
 }
 
@@ -168,6 +294,9 @@ export function parseMiningOverview(value: unknown): MiningOverview | null {
       average: numericText(scores.average),
       max: numericText(scores.max),
     },
+    records: parseRecords(value.records),
+    queue: parseQueue(value.queue),
+    policy: parsePolicy(value.policy),
     generatedAt,
   };
 }

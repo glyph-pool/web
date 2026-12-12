@@ -162,17 +162,6 @@ async function Content() {
           )}
         </HudPanel>
       </section>
-
-      <section className="mt-4">
-        <HudPanel title="Engine tables" id="svc-engine">
-          <div className="grid gap-3 sm:grid-cols-4">
-            <div><span>nodes</span><strong>{value(status.engine.nodes)}</strong></div>
-            <div><span>lines</span><strong>{value(status.engine.lines)}</strong></div>
-            <div><span>plans</span><strong>{value(status.engine.plans)}</strong></div>
-            <div><span>episodes</span><strong>{value(status.engine.episodes)}</strong></div>
-          </div>
-        </HudPanel>
-      </section>
     </div>
   );
 }

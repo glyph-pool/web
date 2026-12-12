@@ -50,6 +50,33 @@ const identityColumns = [
     cell: ({ row }) => <span className="pixel-num block text-right">{formatCount(row.original.shares)}</span>,
   }),
   identityHelper.display({
+    id: "record",
+    header: "Record",
+    meta: { sortValue: (row: MiningIdentity) => row.bestShift ?? -1 },
+    cell: ({ row }) => {
+      const { bestShift, bestError } = row.original;
+      if (bestShift === null && bestError === null) {
+        return <span className="pixel-num text-muted-foreground">—</span>;
+      }
+      return (
+        <span className="flex flex-col gap-0.5">
+          <span className="pixel-num text-foreground">
+            S{bestShift ?? "—"} · E{bestError ?? "—"}
+          </span>
+          <span className="pixel-num text-[11px] text-muted-foreground">
+            {row.original.eligible === null ? "eligible n/a" : row.original.eligible ? "eligible" : "ineligible"}
+          </span>
+        </span>
+      );
+    },
+  }),
+  identityHelper.display({
+    id: "arm",
+    header: "Arm",
+    meta: { sortValue: (row: MiningIdentity) => row.policyArm ?? "" },
+    cell: ({ row }) => <span className="pixel-num">{row.original.policyArm ?? "—"}</span>,
+  }),
+  identityHelper.display({
     id: "provider",
     header: "Provider",
     meta: { sortValue: (row: MiningIdentity) => `${row.providerQualified}:${row.live}` },
@@ -80,9 +107,18 @@ const identityColumns = [
             <span
               key={`${lane.rigId}:${lane.lane}`}
               className="pixel-num text-[11px] text-muted-foreground"
-              title={`${lane.rigId} · ${lane.jobId}`}
+              title={[
+                lane.identity ?? row.original.identity,
+                lane.rigId,
+                lane.jobId,
+                lane.leaseExpiresAt ? `lease ends ${lane.leaseExpiresAt}` : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             >
-              L{lane.lane} · {shortValue(lane.rigId, 4)} · {shortValue(lane.jobId, 6)}
+              L{lane.lane} · {shortValue(lane.rigId, 4)} · {lane.state ?? "—"}
+              {lane.intent ? ` · ${lane.intent}` : ""}
+              {lane.policyArm ? ` · ${lane.policyArm}` : ""}
             </span>
           ))}
         </span>
@@ -139,6 +175,25 @@ const candidateColumns = [
     cell: ({ row }) => <span className="pixel-num block text-right">{row.original.providerScore ?? "—"}</span>,
   }),
   candidateHelper.display({
+    id: "record",
+    header: "Record",
+    meta: { sortValue: (row: MiningCandidate) => (row.recordCandidate ? 1 : 0) },
+    cell: ({ row }) => {
+      const { recordCandidate, onchainTick } = row.original;
+      if (!recordCandidate && onchainTick === null) {
+        return <span className="pixel-num text-muted-foreground">—</span>;
+      }
+      return (
+        <span className="flex flex-col gap-0.5">
+          {recordCandidate ? <StatusBadge tone="accent">candidate</StatusBadge> : null}
+          {onchainTick !== null ? (
+            <span className="pixel-num text-[11px] text-muted-foreground">tick {onchainTick}</span>
+          ) : null}
+        </span>
+      );
+    },
+  }),
+  candidateHelper.display({
     id: "received",
     header: "Received",
     meta: { sortValue: (row: MiningCandidate) => row.receivedAt },
@@ -173,13 +228,36 @@ export function OpsMiningView({
         <span className="text-sm text-muted-foreground">Epoch</span>
         <span className="pixel-num text-foreground">{data.epoch}</span>
         <span className="text-xs text-faint">Generated {formatTimestamp(data.generatedAt)}</span>
+        {data.policy ? (
+          <span className="text-xs text-faint">
+            arm {data.policy.arm ?? "—"} · scheduler {data.policy.schedulerVersion ?? "—"} · parent{" "}
+            {data.policy.parentPolicy ?? "—"} · queue {data.policy.queuePolicy ?? "—"}
+            {data.policy.experimentId ? ` · ${data.policy.experimentId}` : ""}
+          </span>
+        ) : null}
       </div>
 
-      <section aria-label="Mining summary" className="pixel-stat-grid">
-        <Stat label="Qualified IDs" value={formatCount(data.progress.qualifiedIdentities)} context={`${formatCount(data.identities.length)} identities`} />
-        <Stat label="Candidates" value={formatCount(data.progress.shares)} context={`${formatCount(data.progress.jobs)} jobs`} />
-        <Stat label="Accepted" value={`${acceptedPct}%`} context={`${formatCount(data.progress.accepted)} shares`} />
-        <Stat label="Score" value={data.scores.average ?? "—"} context={`min ${data.scores.min ?? "—"} · max ${data.scores.max ?? "—"}`} />
+      <section aria-label="Records summary" className="pixel-stat-grid">
+        <Stat
+          label="Records last hour"
+          value={data.records ? formatCount(data.records.recordsLastHour) : "—"}
+          context={data.records ? `${formatCount(data.records.records)} records total` : "not reported"}
+        />
+        <Stat
+          label="Record candidates"
+          value={data.records ? formatCount(data.records.recordCandidates) : "—"}
+          context={data.records ? "beat current record" : "not reported"}
+        />
+        <Stat
+          label="On-chain records"
+          value={data.records ? formatCount(data.records.onchain) : "—"}
+          context={data.records ? "committed solutions" : "not reported"}
+        />
+        <Stat
+          label="Qualified IDs"
+          value={formatCount(data.progress.qualifiedIdentities)}
+          context={`${formatCount(data.identities.length)} identities`}
+        />
       </section>
 
       {section === "identities" ? (
@@ -208,6 +286,69 @@ export function OpsMiningView({
               <Stat label="Blocked" value={formatCount(data.progress.blocked)} context="needs operator" />
             </div>
           </div>
+          {data.records ? (
+            <div className="mt-8 space-y-4">
+              <h3 className="pixel-num text-sm text-muted-foreground">Accepted → record funnel</h3>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <Stat
+                  label="Pool accepted"
+                  value={formatCount(data.records.poolAccepted)}
+                  context={`${formatCount(data.records.acceptedLastHour)} last hour`}
+                />
+                <Stat
+                  label="Provider accepted"
+                  value={formatCount(data.records.providerAccepted)}
+                  context="accepted or uncommitted"
+                />
+                <Stat
+                  label="Onchain"
+                  value={formatCount(data.records.onchain)}
+                  context={`${formatCount(data.records.recordCandidates)} record candidates`}
+                />
+                <Stat
+                  label="Records"
+                  value={formatCount(data.records.records)}
+                  context={`${formatCount(data.records.recordsLastHour)} last hour`}
+                />
+              </div>
+            </div>
+          ) : null}
+          {data.queue ? (
+            <div className="mt-8 space-y-4">
+              <h3 className="pixel-num text-sm text-muted-foreground">Share queue</h3>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                <Stat label="Ready" value={data.queue.ready === null ? "—" : formatCount(data.queue.ready)} context="admitted, waiting" />
+                <Stat
+                  label="Processing"
+                  value={data.queue.processing === null ? "—" : formatCount(data.queue.processing)}
+                  context="claimed by workers"
+                />
+                <Stat label="Dead" value={data.queue.dead === null ? "—" : formatCount(data.queue.dead)} context="needs operator" />
+                <Stat
+                  label="p95 wait"
+                  value={data.queue.p95WaitMs === null ? "—" : `${formatCount(data.queue.p95WaitMs)} ms`}
+                  context="admission → claim"
+                />
+                <Stat
+                  label="Admission rejected"
+                  value={data.queue.admissionRejected === null ? "—" : formatCount(data.queue.admissionRejected)}
+                  context="over budget"
+                />
+              </div>
+            </div>
+          ) : null}
+          {data.policy && data.policy.arms.length > 0 ? (
+            <div className="mt-8 space-y-2">
+              <h3 className="pixel-num text-sm text-muted-foreground">Policy arms</h3>
+              <div className="flex flex-wrap gap-2">
+                {data.policy.arms.map((arm) => (
+                  <span key={arm.arm} className="pixel-badge pixel-badge-idle">
+                    {arm.arm} · {formatCount(arm.jobs)} jobs
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </HudPanel>
       ) : (
         <HudPanel title="Scores" id="ops-scores">

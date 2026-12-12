@@ -51,7 +51,6 @@ export type OperatorStatus = {
   jobs: { currentEpoch: number | null; open: number; cancelled: number };
   shares: { total: number; pending: number; accepted: number; rejected: number; stale: number; blocked: number };
   provider: { assignments: number; liveAssignments: number; qualified: number; leases: number; activeLeases: number };
-  engine: { nodes: number | null; lines: number | null; plans: number | null; episodes: number | null };
 };
 
 function parseLane(value: unknown): OperatorLane | null {
@@ -115,8 +114,7 @@ export function parseOperatorStatus(value: unknown): OperatorStatus | null {
   const jobs = record(root.jobs);
   const shares = record(root.shares);
   const provider = record(root.provider);
-  const engine = record(root.engine);
-  if (!processInfo || !readiness || !checks || !runtime || !rigs || !jobs || !shares || !provider || !engine) {
+  if (!processInfo || !readiness || !checks || !runtime || !rigs || !jobs || !shares || !provider) {
     return null;
   }
   const telemetry = Array.isArray(root.telemetry)
@@ -180,12 +178,6 @@ export function parseOperatorStatus(value: unknown): OperatorStatus | null {
       qualified: integer(provider.qualified) ?? 0,
       leases: integer(provider.leases) ?? 0,
       activeLeases: integer(provider.activeLeases) ?? 0,
-    },
-    engine: {
-      nodes: integer(engine.nodes),
-      lines: integer(engine.lines),
-      plans: integer(engine.plans),
-      episodes: integer(engine.episodes),
     },
   };
 }
